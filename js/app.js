@@ -596,8 +596,8 @@ $('syncLink').onclick = async () => {
   } catch (e) { if (e?.name !== 'AbortError') fail(e); }
 };
 // 잠금 화면에서 '가져오기'로 이미 로그인했으면 그대로 연결된 상태로 시작
-if (drive.signedIn) { $('driveState').textContent = '드라이브 연결됨'; $('driveState').classList.add('ok'); setSync('최신이에요'); }
-renderHome();
+if (drive.signedIn) driveConnected();
+else renderHome();
 
 // ───────── 폰 안내 · 설치(PWA) ─────────
 const isPhone = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || matchMedia('(max-width: 720px)').matches;
