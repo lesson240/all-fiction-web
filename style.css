@@ -3,6 +3,7 @@
   --cyan: #22e6ff; --magenta: #ff2bd6; --good: #3ddc84; --warn: #ffb020; --bad: #ff5470;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; }
 header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 20px; padding: 12px 24px; background: #0f0d1c; border-bottom: 1px solid var(--line); }
 .brand { font-weight: 800; letter-spacing: .5px; color: var(--cyan); }
@@ -121,3 +122,10 @@ button.danger { background: #3a1222; border-color: var(--bad); color: #ffd0da; }
 select { background: #0e0c1a; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: inherit; }
 #lkKeys li { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; }
 #lkKeys li button { padding: 4px 10px; font-size: 13px; }
+/* 설정 카드 접기·펼치기 */
+details.fold { display: block; }
+details.fold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary::after { content: ''; width: 9px; height: 9px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); transition: transform .15s; margin-right: 4px; }
+details.fold[open] > summary::after { transform: rotate(-135deg); }
+details.fold .fold-body { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
