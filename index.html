@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ALL Fiction 스튜디오</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+<header>
+  <div class="brand">ALL Fiction <span>스튜디오</span> <small id="webVer"></small></div>
+  <nav>
+    <button data-tab="home" class="on">홈</button>
+    <button data-tab="voice">목소리 학습</button>
+    <button data-tab="char">실사 캐릭터</button>
+    <button data-tab="world">세계관</button>
+    <button data-tab="settings">설정</button>
+  </nav>
+  <div id="driveState" class="pill">드라이브 미연결</div>
+</header>
+
+<main>
+  <!-- ───────── 목소리 학습 ───────── -->
+  <section id="tab-home" class="tab on">
+    <div class="row"><h2 style="flex:1">한눈에 보기</h2><button id="homeRefresh">새로고침</button></div>
+    <div class="cards">
+      <div class="card"><h2>버전</h2>
+        <div class="kv"><span>웹 스튜디오</span><b id="hWeb"></b></div>
+        <div class="kv"><span>폰 앱</span><b id="hPhoneVer">-</b></div>
+        <div class="kv"><span>폰 기기</span><b id="hDevice">-</b></div>
+        <div class="kv"><span>폰 마지막 동기화</span><b id="hSync">-</b></div>
+      </div>
+      <div class="card"><h2>연결</h2>
+        <div class="kv"><span>웹 OAuth 클라이언트 ID</span><b id="hClient"></b></div>
+        <div class="kv"><span>Google 드라이브</span><b id="hDrive"></b></div>
+        <div class="kv"><span>Gemini API 키</span><b id="hGemini"></b></div>
+        <button data-goto="settings">설정으로</button>
+      </div>
+      <div class="card"><h2>드라이브 받은편지함 (폰 → 웹)</h2>
+        <div class="kv"><span>목소리 녹음</span><b id="hInVoice">-</b></div>
+        <div class="kv"><span>챔피언 프레임</span><b id="hInFrames">-</b></div>
+        <div class="kv"><span>다시 만들기 레시피</span><b id="hRecipes">-</b></div>
+        <div class="row"><button data-goto="voice">목소리 학습</button><button data-goto="char">실사 캐릭터</button></div>
+      </div>
+      <div class="card"><h2>폰 클립 현황</h2>
+        <div id="hCounts" class="muted">드라이브를 연결하면 폰이 마지막으로 보낸 상태가 보여요.</div>
+        <div class="kv"><span>녹화 품질</span><b id="hQuality">-</b></div>
+      </div>
+      <div class="card"><h2>지금 쓰는 캐릭터·목소리</h2>
+        <div class="row" style="align-items:flex-start">
+          <img id="hCharImg" class="thumb" alt="" hidden>
+          <div style="flex:1;display:flex;flex-direction:column;gap:8px">
+            <div class="kv"><span>캐릭터</span><b id="hChar">-</b></div>
+            <div class="kv"><span>목소리 프로필</span><b id="hVoice">-</b></div>
+            <div class="kv"><span>폰이 받은 캐릭터</span><b id="hPhoneChar">-</b></div>
+          </div>
+        </div>
+      </div>
+      <div class="card"><h2>최근 업로드</h2>
+        <ul id="hRecent" class="plain"><li class="muted">아직 없어요</li></ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-voice" class="tab">
+    <div class="card">
+      <h2>1. 목소리 자료</h2>
+      <p class="muted">폰의 ‘목소리 수집 모드’가 드라이브로 보낸 녹음이 여기 보여요. PC에 있는 파일을 끌어다 놓아도 돼요.</p>
+      <div class="row">
+        <button id="voiceRefresh">드라이브에서 불러오기</button>
+        <label class="file">PC 파일 추가<input id="voiceLocal" type="file" accept="audio/*" multiple></label>
+      </div>
+      <div id="voiceDrop" class="drop">여기에 오디오 파일을 끌어다 놓기</div>
+      <table class="list"><thead><tr><th></th><th>파일</th><th>출처</th><th>상태</th><th>억양</th><th>분리된 목소리</th></tr></thead><tbody id="voiceList"></tbody></table>
+    </div>
+    <div class="card">
+      <h2>2. 분리 + 억양 학습</h2>
+      <p class="muted">반주·효과음을 걷어내고(UVR MDX-Net, PC 그래픽카드 사용) 목소리의 음높이·억양 폭·말 빠르기만 배워요. 음색은 복제하지 않아요. 노래보다 말하는 소리가 대사용으로 더 좋아요.</p>
+      <div class="row">
+        <button id="voiceRun" class="primary">선택한 파일 분리·학습</button>
+        <span id="modelState" class="muted">분리 모델: 아직 안 불러옴 (처음 한 번 약 67MB 내려받아요)</span>
+      </div>
+      <div class="progress"><div id="voiceBar"></div></div>
+      <div id="voiceLog" class="log"></div>
+    </div>
+    <div class="card">
+      <h2>3. 새 목소리 만들기</h2>
+      <div id="voiceSummary" class="muted">학습한 자료가 아직 없어요.</div>
+      <div class="row">
+        <label>목소리 이름 <input id="voiceName" value="웹 학습 목소리 1"></label>
+        <label class="check"><input id="voiceDelete" type="checkbox" checked> 보낸 뒤 드라이브의 원본 녹음 삭제</label>
+      </div>
+      <button id="voicePublish" class="primary" disabled>폰으로 보내기</button>
+      <p class="muted">폰에서는 ‘창작 설정 → 목소리’에서 ‘학습한 스타일’을 고르면 이 억양이 쓰여요.</p>
+    </div>
+  </section>
+
+  <!-- ───────── 실사 캐릭터 ───────── -->
+  <section id="tab-char" class="tab">
+    <div class="card">
+      <h2>1. 참고 프레임 고르기</h2>
+      <p class="muted">폰이 하이라이트에서 뽑은 내 챔피언 화면이에요. 1~3장을 골라 주세요. 캐릭터가 잘 보이는 것일수록 좋아요.</p>
+      <div class="row">
+        <button id="frameRefresh">드라이브에서 불러오기</button>
+        <label class="file">PC 이미지 추가<input id="frameLocal" type="file" accept="image/*" multiple></label>
+      </div>
+      <div id="frameGrid" class="grid frames"></div>
+    </div>
+    <div class="card">
+      <h2>2. 오리지널 캐릭터 설정</h2>
+      <p class="muted">원작 챔피언을 그대로 옮기지 않고, 실루엣·색감·무기 계열만 참고한 <b>오리지널 캐릭터</b>로 만들어요 (Riot 팬 콘텐츠 정책·신고 위험 대비).</p>
+      <div class="form">
+        <label>코드네임 <input id="cCodename" placeholder="예: NOVA-7"></label>
+        <label>참고 챔피언 (선택) <input id="cChampion" placeholder="예: 야스오"></label>
+        <label class="wide">외형 메모 <textarea id="cLook" rows="2" placeholder="예: 짧은 은발, 검은 전술 코트, 오른팔 의수, 청록 네온 포인트"></textarea></label>
+        <label class="wide">분위기 <input id="cMood" value="비 내리는 밤, 네온 역광, 영화 스틸컷"></label>
+      </div>
+      <div class="row">
+        <button id="charGenerate" class="primary">정면 후보 4장 만들기</button>
+        <span class="muted">이미지 1장마다 Gemini API 요금(또는 무료 한도)이 쓰여요.</span>
+      </div>
+      <div id="candGrid" class="grid cands"></div>
+      <div class="row">
+        <input id="editText" class="grow" placeholder="고를 후보를 누른 뒤 고칠 점: 예) 머리를 묶고, 코트를 빨간색으로">
+        <button id="charEdit">고른 후보 수정</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>3. 4방향 + 배경 만들기</h2>
+      <div class="row">
+        <button id="angleGenerate" class="primary" disabled>고른 캐릭터로 측면·3/4·뒷모습 만들기</button>
+        <button id="bgGenerate">배경 3장 만들기 (골목·콘솔·아레나)</button>
+      </div>
+      <div id="angleGrid" class="grid angles"></div>
+      <div class="row">
+        <label class="check"><input id="frameDelete" type="checkbox" checked> 보낸 뒤 드라이브의 참고 프레임 삭제</label>
+      </div>
+      <button id="charPublish" class="primary" disabled>캐릭터 + 세계관을 폰으로 보내기</button>
+    </div>
+  </section>
+
+  <!-- ───────── 세계관 ───────── -->
+  <section id="tab-world" class="tab">
+    <div class="card">
+      <h2>세계관</h2>
+      <p class="muted">캐릭터와 함께 폰으로 보내져 대본·제목·설명란에 쓰여요.</p>
+      <div class="form">
+        <label>프리셋 ID <input id="wPreset" value="web_custom"></label>
+        <label>조직 <input id="wOrg" value="네온 신디케이트"></label>
+        <label class="wide">도시 키워드 (쉼표로 구분) <input id="wCity" value="비 내리는 네온 골목, 홀로그램 전광판, 디스토피아 아레나"></label>
+        <label class="wide">성격 <input id="wPersona" value="말수가 적고 냉철하지만 동료는 끝까지 지키는 요원"></label>
+        <label class="wide">줄거리 <textarea id="wSynopsis" rows="2">기업 도시의 지하 아레나에서 살아남는 요원의 기록</textarea></label>
+        <label class="wide">해시태그 (공백으로 구분) <input id="wTags" value="#WildRift #Cyberpunk #SciFi #Shorts #ALLFiction"></label>
+      </div>
+      <button id="worldDraft">Gemini로 세계관 초안 만들기</button>
+    </div>
+  </section>
+
+  <!-- ───────── 설정 ───────── -->
+  <section id="tab-settings" class="tab">
+    <div class="card">
+      <h2>Google 드라이브</h2>
+      <p class="muted">폰 앱과 <b>같은 Google Cloud 프로젝트</b>에서 ‘웹 애플리케이션’ OAuth 클라이언트를 만들고, 이 페이지 주소를 ‘승인된 자바스크립트 원본’에 넣어 주세요. 그래야 폰이 올린 파일이 보여요.</p>
+      <label>웹 OAuth 클라이언트 ID <input id="sClientId" class="grow" placeholder="…apps.googleusercontent.com"></label>
+      <button id="driveConnect" class="primary">드라이브 연결</button>
+    </div>
+    <div class="card">
+      <h2>Gemini</h2>
+      <label>API 키 <input id="sGeminiKey" type="password" class="grow"></label>
+      <label>이미지 모델 <input id="sImageModel" list="imageModels"></label>
+      <datalist id="imageModels">
+        <option value="gemini-nano-banana-2.1"><option value="gemini-3.1-flash-image"><option value="gemini-3.1-flash-lite-image"><option value="gemini-3-pro-image">
+      </datalist>
+      <label>글 모델 <input id="sTextModel"></label>
+      <p class="muted">키와 설정은 이 브라우저에만 저장돼요 (서버 없음).</p>
+      <button id="saveSettings">저장</button>
+    </div>
+    <div class="card">
+      <h2>분리 모델</h2>
+      <p class="muted">자동으로 내려받지 못하면 <a href="https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/Kim_Vocal_2.onnx" target="_blank" rel="noopener">Kim_Vocal_2.onnx</a> 를 받아서 여기서 골라 주세요.</p>
+      <label class="file">모델 파일 고르기<input id="modelFile" type="file" accept=".onnx"></label>
+    </div>
+  </section>
+</main>
+<footer style="text-align:center;padding:16px;font-size:12px"><a href="privacy.html">개인정보처리방침 · Privacy Policy</a></footer>
+<div id="toast"></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

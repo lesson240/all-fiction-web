@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ALL Fiction · TikTok 연결</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <div class="card">
+    <h2>TikTok 연결</h2>
+    <p id="msg" class="muted">ALL Fiction 앱으로 돌아가는 중…</p>
+    <p><a id="back" href="#"><button class="primary">ALL Fiction 앱 열기</button></a></p>
+  </div>
+</main>
+<script>
+// TikTok 은 https 리다이렉트만 허용해서, 이 페이지가 받은 코드를 그대로 폰 앱(allfiction://tiktok)으로 넘깁니다.
+// 코드는 이 페이지에 저장되지 않습니다.
+const q = new URLSearchParams(location.search);
+const pass = new URLSearchParams();
+for (const k of ['code', 'state', 'scopes', 'error', 'error_description']) if (q.get(k)) pass.set(k, q.get(k));
+const link = 'intent://tiktok?' + pass.toString() + '#Intent;scheme=allfiction;package=com.allfiction.app;end';
+document.getElementById('back').href = link;
+if (q.get('error')) document.getElementById('msg').textContent = 'TikTok 이 거절했어요: ' + (q.get('error_description') || q.get('error'));
+else if (/Android/i.test(navigator.userAgent)) location.href = link;
+else document.getElementById('msg').textContent = '이 페이지는 휴대폰(ALL Fiction 앱이 설치된 기기)에서 열려야 해요.';
+</script>
+</body>
+</html>
