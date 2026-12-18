@@ -1,10 +1,11 @@
 // ALL Fiction 스튜디오 – PC 브라우저에서 무거운 AI 작업을 하고 결과를 드라이브로 폰에 보냅니다.
 import { analyzeProsody, mergeProfiles } from './prosody.js';
+import { TIMBRE_SR, embedVoice, averageSe, varySe, similarity } from './timbre.js';
 import { generateImage, generateJson } from './gemini.js';
 import { unlocked, saveSecrets, drive, readSyncFile, pushSync, openSync, knownClientId, SYNC_AT } from './lock.js';
 
 const $ = (id) => document.getElementById(id);
-export const WEB_VERSION = '0.7.3';
+export const WEB_VERSION = '0.8.0';
 const MODEL_URL = 'https://huggingface.co/huangjackson/Kim_Vocal_2/resolve/main/Kim_Vocal_2.onnx';
 const MODEL_CACHE = 'allfiction-models-v1';
 const SR = 44100;
@@ -332,6 +333,75 @@ $('voicePublish').onclick = async () => {
     }
     toast('폰으로 보냈어요. 폰이 다음 동기화 때 받아요 (수집 탭 → 지금 주고받기).');
     openVoiceCheck(profile);
+  } catch (e) { fail(e); }
+};
+
+// ── 음색 만들기 (본인·동의한 녹음만) ──
+let timbreBase = null; // { se, seconds, files }
+const isFlo = (it) => /^voice_flo_/i.test(it.name);
+async function decodeMono22(buf) {
+  const ab = await new OfflineAudioContext(1, 1, TIMBRE_SR).decodeAudioData(buf);
+  const out = new Float32Array(ab.length);
+  for (let c = 0; c < ab.numberOfChannels; c++) { const d = ab.getChannelData(c); for (let i = 0; i < d.length; i++) out[i] += d[i] / ab.numberOfChannels; }
+  return out;
+}
+function timbreFinal() {
+  if (!timbreBase) return null;
+  const name = $('timbreName').value.trim() || '내 보이스';
+  return varySe(timbreBase.se, Number($('timbreVary').value) / 100, name);
+}
+function renderTimbre() {
+  $('timbreVaryV').textContent = $('timbreVary').value + '%';
+  $('timbreStrengthV').textContent = $('timbreStrength').value + '%';
+  const fin = timbreFinal();
+  $('timbreSummary').textContent = timbreBase
+    ? `녹음 ${timbreBase.files.length}개 · 말소리 ${Math.round(timbreBase.seconds)}초에서 뽑았어요. 변형 후 원래 음색과 닮은 정도 ${(similarity(timbreBase.se, fin) * 100).toFixed(1)}%`
+    : '아직 뽑은 음색이 없어요.';
+  $('timbrePublish').disabled = !timbreBase || !$('timbreConsent').checked;
+}
+['timbreVary', 'timbreStrength', 'timbreName'].forEach((id) => ($(id).oninput = renderTimbre));
+$('timbreConsent').onchange = renderTimbre;
+$('timbreMake').onclick = async () => {
+  if (!$('timbreConsent').checked) return toast('본인 또는 동의받은 목소리인지 먼저 확인해 주세요');
+  const picked = voiceItems.filter((i) => i.selected && i.source !== 'deleted');
+  const use = picked.filter((i) => !isFlo(i));
+  if (!use.length) return toast(picked.length ? 'FLO 녹음은 음색에 쓸 수 없어요. 본인·동의한 녹음을 골라 주세요' : '1번 목록에서 녹음을 골라 주세요');
+  $('timbreMake').disabled = true;
+  try {
+    if (use.some((i) => i.source === 'drive' && !i.vocalUrl)) await needDrive();
+    const list = [], files = []; let seconds = 0;
+    for (const it of use) {
+      $('timbreState').textContent = `${it.name} 음색 뽑는 중…`;
+      const buf = it.vocalUrl ? await (await fetch(it.vocalUrl)).arrayBuffer()
+        : it.source === 'drive' ? await drive.download(it.driveId) : await it.file.arrayBuffer();
+      const r = await embedVoice(await decodeMono22(buf));
+      if (!r) { log(`${it.name}: 말소리가 없어서 음색에서 뺐어요`); continue; }
+      list.push(r.se); files.push(it.name); seconds += r.seconds;
+    }
+    if (!list.length) throw new Error('음색을 뽑을 말소리가 없어요');
+    timbreBase = { se: averageSe(list), seconds, files };
+    $('timbreState').textContent = '음색 모델 준비됨';
+    if (picked.length > use.length) toast('FLO 녹음은 빼고 뽑았어요');
+    if (seconds < 10) toast('말소리가 10초보다 짧아요. 20~60초면 더 정확해요');
+    renderTimbre();
+  } catch (e) { $('timbreState').textContent = '음색 뽑기 실패'; fail(e); } finally { $('timbreMake').disabled = false; }
+};
+$('timbrePublish').onclick = async () => {
+  try {
+    if (!timbreBase || !$('timbreConsent').checked) throw new Error('동의 확인과 음색 뽑기를 먼저 해 주세요');
+    await needDrive();
+    const name = $('timbreName').value.trim() || '내 보이스';
+    const json = {
+      name, se: Array.from(timbreFinal(), (x) => Math.round(x * 1e6) / 1e6),
+      strength: Number($('timbreStrength').value) / 100, variation: Number($('timbreVary').value) / 100,
+      consent: true, sources: timbreBase.files.length, seconds: Math.round(timbreBase.seconds),
+      model: 'openvoice-v2-int8', createdAt: new Date().toISOString(),
+    };
+    await drive.put('outbox', 'timbre.json', new Blob([JSON.stringify(json)], { type: 'application/json' }));
+    const m = await readManifest();
+    m.timbre = { file: 'timbre.json', updated: json.createdAt };
+    await writeManifest(m);
+    toast('음색을 폰으로 보냈어요. 폰 ‘수집’ 탭 → 지금 주고받기 후 ‘보이스 확인’에서 들어 보세요.');
   } catch (e) { fail(e); }
 };
 
