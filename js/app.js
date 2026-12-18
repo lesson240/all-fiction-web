@@ -5,8 +5,13 @@ import { generateImage, generateJson } from './gemini.js';
 import { unlocked, saveSecrets, drive, readSyncFile, pushSync, openSync, knownClientId, SYNC_AT } from './lock.js';
 
 const $ = (id) => document.getElementById(id);
-export const WEB_VERSION = '0.8.0';
-const MODEL_URL = 'https://huggingface.co/huangjackson/Kim_Vocal_2/resolve/main/Kim_Vocal_2.onnx';
+export const WEB_VERSION = '0.8.1';
+// 분리 모델(UVR Kim_Vocal_2, 66.8MB): 이 사이트에 같이 올려 둔 파일을 먼저, 안 되면 Hugging Face 사본(커밋 고정). SHA-256 으로 검증.
+// (예전 주소 huangjackson/Kim_Vocal_2 는 2026-12 에 사라져서 바꿨어요)
+const MODEL_URL = new URL('../models/Kim_Vocal_2.onnx', import.meta.url).href;
+const MODEL_SOURCES = [MODEL_URL, 'https://huggingface.co/Acapellas/Kim_Vocal_2.onnx/resolve/0a329baacdd9dec4f9ebb56fbc9f49515f92c5db/Kim_Vocal_2.onnx'];
+const MODEL_OLD_KEY = 'https://huggingface.co/huangjackson/Kim_Vocal_2/resolve/main/Kim_Vocal_2.onnx';
+const MODEL_SHA256 = 'ce74ef3b6a6024ce44211a07be9cf8bc6d87728cc852a68ab34eb8e58cde9c8b';
 const MODEL_CACHE = 'allfiction-models-v1';
 const SR = 44100;
 
@@ -170,15 +175,19 @@ $('modelFile').onchange = async (e) => {
 async function loadModelBytes() {
   if (modelOverride) return modelOverride.slice(0);
   const c = await caches.open(MODEL_CACHE);
-  let res = await c.match(MODEL_URL);
-  if (!res) {
+  const saved = (await c.match(MODEL_URL)) || (await c.match(MODEL_OLD_KEY));
+  if (saved) return saved.arrayBuffer();
+  for (const url of MODEL_SOURCES) {
     $('modelState').textContent = '분리 모델 내려받는 중… (약 67MB, 처음 한 번)';
-    const net = await fetch(MODEL_URL).catch(() => null);
-    if (!net || !net.ok) throw new Error('분리 모델을 내려받지 못했어요. 설정 탭의 링크에서 받아 ‘모델 파일 고르기’로 넣어 주세요.');
-    await c.put(MODEL_URL, net.clone());
-    res = net;
+    const net = await fetch(url).catch(() => null);
+    if (!net || !net.ok) continue;
+    const buf = await net.arrayBuffer();
+    const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', buf))].map((b) => b.toString(16).padStart(2, '0')).join('');
+    if (hash !== MODEL_SHA256) continue;
+    await c.put(MODEL_URL, new Response(buf.slice(0)));
+    return buf;
   }
-  return res.arrayBuffer();
+  throw new Error('분리 모델을 내려받지 못했어요. 인터넷 연결을 확인하거나, 설정 탭의 링크에서 받아 ‘모델 파일 고르기’로 넣어 주세요.');
 }
 function ensureWorker() {
   if (workerReady) return workerReady;
