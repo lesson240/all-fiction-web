@@ -4,7 +4,7 @@ import { analyzeProsody, mergeProfiles } from './prosody.js';
 import { generateImage, generateJson } from './gemini.js';
 
 const $ = (id) => document.getElementById(id);
-export const WEB_VERSION = '0.5.0';
+export const WEB_VERSION = '0.6.0';
 const drive = new Drive();
 const MODEL_URL = 'https://huggingface.co/huangjackson/Kim_Vocal_2/resolve/main/Kim_Vocal_2.onnx';
 const MODEL_CACHE = 'allfiction-models-v1';
@@ -36,6 +36,7 @@ const fail = (e) => { console.error(e); toast(e.message || String(e), true); };
 
 // 탭
 document.querySelectorAll('nav button').forEach((b) => (b.onclick = () => {
+  window.scrollTo(0, 0);
   document.querySelectorAll('nav button').forEach((x) => x.classList.toggle('on', x === b));
   document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('on', t.id === 'tab-' + b.dataset.tab));
   if (b.dataset.tab === 'home') renderHome();
@@ -513,3 +514,10 @@ async function renderHome() {
 }
 $('homeRefresh').onclick = async () => { try { await needDrive(); renderHome(); } catch (e) { fail(e); } };
 renderHome();
+
+// ───────── 폰 안내 · 설치(PWA) ─────────
+const isPhone = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || matchMedia('(max-width: 720px)').matches;
+if (isPhone) $('mobileWarn').hidden = false;
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch((e) => console.warn('sw', e));
+// 주소 끝 #voice 처럼 탭을 바로 열기
+if (location.hash.length > 1) goTab(location.hash.slice(1));
