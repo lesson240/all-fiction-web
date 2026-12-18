@@ -4,7 +4,7 @@ import { generateImage, generateJson } from './gemini.js';
 import { unlocked, saveSecrets, drive, readSyncFile, pushSync, openSync, joinAccount, SYNC_AT } from './lock.js';
 
 const $ = (id) => document.getElementById(id);
-export const WEB_VERSION = '0.7.1';
+export const WEB_VERSION = '0.7.2';
 const MODEL_URL = 'https://huggingface.co/huangjackson/Kim_Vocal_2/resolve/main/Kim_Vocal_2.onnx';
 const MODEL_CACHE = 'allfiction-models-v1';
 const SR = 44100;
@@ -90,18 +90,28 @@ async function writeManifest(m) {
   await drive.put('outbox', 'manifest.json', new Blob([JSON.stringify(m, null, 2)], { type: 'application/json' }));
 }
 
-// ═════════ 목소리 학습 ═════════
+// ═════════ 보이스 학습 ═════════
 const voiceItems = []; // {key, name, source:'drive'|'local', driveId, file, selected, status, stats, vocalUrl}
+
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+/** 폰이 붙인 파일 이름 표시(voice_flo_…)로 어느 앱 소리인지 보여 줘요 */
+function sourceLabel(it) {
+  if (it.source === 'local') return 'PC';
+  if (it.source === 'deleted') return '폰(삭제됨)';
+  if (/^voice_flo_/i.test(it.name)) return '폰 · FLO';
+  return '폰(드라이브)';
+}
+const vocalName = (n) => n.replace(/\.[^.]+$/, '') + '_vocal.wav';
 
 function renderVoice() {
   $('voiceList').innerHTML = '';
   for (const it of voiceItems) {
     const tr = document.createElement('tr');
     const s = it.stats;
-    tr.innerHTML = `<td><input type="checkbox" ${it.selected ? 'checked' : ''}></td><td>${it.name}</td>
-      <td>${it.source === 'drive' ? '폰(드라이브)' : 'PC'}</td><td>${it.status || '대기'}</td>
+    tr.innerHTML = `<td><input type="checkbox" ${it.selected ? 'checked' : ''}></td><td>${esc(it.name)}</td>
+      <td>${sourceLabel(it)}</td><td>${esc(it.status || '대기')}</td>
       <td class="stat">${s ? `${s.medianF0}Hz · 폭 ${s.f0Range}반음 · ${s.syllablesPerSec}음절/초 · 말 ${s.speechSec}초` : ''}</td>
-      <td>${it.vocalUrl ? `<audio controls src="${it.vocalUrl}"></audio>` : ''}</td>`;
+      <td>${it.vocalUrl ? `<audio controls src="${it.vocalUrl}"></audio> <a href="${it.vocalUrl}" download="${esc(vocalName(it.name))}">WAV 저장</a>` : ''}</td>`;
     tr.querySelector('input').onchange = (e) => (it.selected = e.target.checked);
     $('voiceList').appendChild(tr);
   }
@@ -115,7 +125,7 @@ function renderVoice() {
 $('voiceRefresh').onclick = async () => {
   try {
     await needDrive();
-    const files = (await drive.list('inbox')).filter((f) => /\.(m4a|aac|mp3|wav|ogg)$/i.test(f.name));
+    const files = (await drive.list('inbox')).filter((f) => /\.(m4a|aac|mp3|wav|ogg|flac)$/i.test(f.name));
     for (const f of files) {
       if (!voiceItems.some((i) => i.driveId === f.id)) voiceItems.push({ key: f.id, name: f.name, source: 'drive', driveId: f.id, selected: true });
     }
@@ -206,7 +216,7 @@ function wavBlob(l, r) {
 const log = (m) => { $('voiceLog').textContent += m + '\n'; $('voiceLog').scrollTop = 1e9; };
 
 $('voiceRun').onclick = async () => {
-  const todo = voiceItems.filter((i) => i.selected && !i.stats);
+  const todo = voiceItems.filter((i) => i.selected && !i.stats && !i.vocalUrl);
   if (!todo.length) return toast('분리할 파일을 골라 주세요');
   $('voiceRun').disabled = true;
   try {
@@ -227,7 +237,7 @@ $('voiceRun').onclick = async () => {
         for (let i = 0; i < mono.length; i++) mono[i] = (vl[i] + vr[i]) * 0.5;
         it.stats = analyzeProsody(mono, SR);
         it.vocalUrl = URL.createObjectURL(wavBlob(vl, vr));
-        it.status = it.stats ? '학습 완료' : '말소리가 너무 적어요';
+        it.status = it.stats ? '학습 완료' : '보컬 분리 완료 (억양 학습엔 말소리가 부족)';
         log(`${it.name}: ${it.stats ? JSON.stringify(it.stats) : '말소리가 부족해서 건너뜀'}`);
       } catch (e) {
         it.status = '실패'; log(`${it.name}: 실패 – ${e.message}`);
@@ -243,7 +253,7 @@ $('voicePublish').onclick = async () => {
     await needDrive();
     const merged = mergeProfiles(voiceItems.map((i) => i.stats));
     if (!merged) throw new Error('학습한 자료가 없어요');
-    const profile = { name: $('voiceName').value.trim() || '웹 학습 목소리', ...merged, createdAt: new Date().toISOString() };
+    const profile = { name: $('voiceName').value.trim() || '웹 학습 보이스', ...merged, createdAt: new Date().toISOString() };
     await drive.put('outbox', 'voice_profile.json', new Blob([JSON.stringify(profile, null, 2)], { type: 'application/json' }));
     const m = await readManifest();
     m.voiceProfile = { file: 'voice_profile.json', updated: profile.createdAt };
