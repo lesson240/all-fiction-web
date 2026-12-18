@@ -58,7 +58,7 @@
   <div class="brand">ALL Fiction <span>스튜디오</span> <small id="webVer"></small></div>
   <nav>
     <button data-tab="home" class="on"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span><span class="long">홈</span><span class="short">홈</span></button>
-    <button data-tab="voice"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span class="long">목소리 학습</span><span class="short">목소리</span></button>
+    <button data-tab="voice"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span class="long">보이스 학습</span><span class="short">보이스</span></button>
     <button data-tab="char"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/></svg></span><span class="long">실사 캐릭터</span><span class="short">캐릭터</span></button>
     <button data-tab="world"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg></span><span class="long">세계관</span><span class="short">세계관</span></button>
     <button data-tab="settings"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12l2-1-2-4-2 1-2-2V4h-4v2L9 8 7 7l-2 4 2 1v0l-2 1 2 4 2-1 2 2v2h4v-2l2-2 2 1 2-4z"/></svg></span><span class="long">설정</span><span class="short">설정</span></button>
@@ -67,7 +67,7 @@
 </header>
 
 <main>
-  <!-- ───────── 목소리 학습 ───────── -->
+  <!-- ───────── 보이스 학습 ───────── -->
   <section id="tab-home" class="tab on">
     <div class="row"><h2 style="flex:1">한눈에 보기</h2><button id="homeRefresh" style="flex:0 0 auto">새로고침</button></div>
     <div class="cards">
@@ -84,21 +84,21 @@
         <button data-goto="settings">설정으로</button>
       </div>
       <div class="card"><h2>드라이브 받은편지함 (폰 → 웹)</h2>
-        <div class="kv"><span>목소리 녹음</span><b id="hInVoice">-</b></div>
+        <div class="kv"><span>보이스 녹음</span><b id="hInVoice">-</b></div>
         <div class="kv"><span>챔피언 프레임</span><b id="hInFrames">-</b></div>
         <div class="kv"><span>다시 만들기 레시피</span><b id="hRecipes">-</b></div>
-        <div class="row"><button data-goto="voice">목소리 학습</button><button data-goto="char">실사 캐릭터</button></div>
+        <div class="row"><button data-goto="voice">보이스 학습</button><button data-goto="char">실사 캐릭터</button></div>
       </div>
       <div class="card"><h2>폰 클립 현황</h2>
         <div id="hCounts" class="muted">드라이브를 연결하면 폰이 마지막으로 보낸 상태가 보여요.</div>
         <div class="kv"><span>녹화 품질</span><b id="hQuality">-</b></div>
       </div>
-      <div class="card"><h2>지금 쓰는 캐릭터·목소리</h2>
+      <div class="card"><h2>지금 쓰는 캐릭터·보이스</h2>
         <div class="row" style="align-items:flex-start">
           <img id="hCharImg" class="thumb" alt="" hidden>
           <div style="flex:1;display:flex;flex-direction:column;gap:8px">
             <div class="kv"><span>캐릭터</span><b id="hChar">-</b></div>
-            <div class="kv"><span>목소리 프로필</span><b id="hVoice">-</b></div>
+            <div class="kv"><span>보이스 프로필</span><b id="hVoice">-</b></div>
             <div class="kv"><span>폰이 받은 캐릭터</span><b id="hPhoneChar">-</b></div>
           </div>
         </div>
@@ -111,19 +111,19 @@
 
   <section id="tab-voice" class="tab">
     <div class="card">
-      <p id="mobileWarn" class="warn" hidden>폰에서는 목소리 분리가 매우 느리거나(18초 음성에 수십 분) 메모리 부족으로 멈출 수 있어요. 분리·학습은 PC 크롬에서 해 주세요. 폰에서는 자료 확인과 캐릭터·세계관 편집을 쓰면 좋아요.</p>
-      <h2>1. 목소리 자료</h2>
-      <p class="muted">폰의 ‘목소리 수집 모드’가 드라이브로 보낸 녹음이 여기 보여요. PC에 있는 파일을 끌어다 놓아도 돼요.</p>
+      <p id="mobileWarn" class="warn" hidden>폰에서는 보이스 분리가 매우 느리거나(18초 음성에 수십 분) 메모리 부족으로 멈출 수 있어요. 분리·학습은 PC 크롬에서 해 주세요. 폰에서는 자료 확인과 캐릭터·세계관 편집을 쓰면 좋아요.</p>
+      <h2>1. 보이스 자료</h2>
+      <p class="muted">폰 ‘수집’ 탭의 ‘목소리 수집 모드’나 ‘FLO 음악만 수집’이 드라이브로 보낸 녹음이 여기 보여요. PC에 있는 파일을 끌어다 놓아도 돼요. FLO에서 받은 음악은 출처에 ‘폰 · FLO’로 표시되고, 2번에서 반주를 걷어내면 보컬만 남아요(오른쪽 칸에서 듣기·WAV 저장).</p>
       <div class="row">
         <button id="voiceRefresh">드라이브에서 불러오기</button>
         <label class="file">파일 추가<input id="voiceLocal" type="file" accept="audio/*" multiple></label>
       </div>
       <div id="voiceDrop" class="drop">여기에 오디오 파일을 끌어다 놓기</div>
-      <table class="list"><thead><tr><th></th><th>파일</th><th>출처</th><th>상태</th><th>억양</th><th>분리된 목소리</th></tr></thead><tbody id="voiceList"></tbody></table>
+      <table class="list"><thead><tr><th></th><th>파일</th><th>출처</th><th>상태</th><th>억양</th><th>분리된 보이스</th></tr></thead><tbody id="voiceList"></tbody></table>
     </div>
     <div class="card">
       <h2>2. 분리 + 억양 학습</h2>
-      <p class="muted">반주·효과음을 걷어내고(UVR MDX-Net, PC 그래픽카드 사용) 목소리의 음높이·억양 폭·말 빠르기만 배워요. 음색은 복제하지 않아요. 노래보다 말하는 소리가 대사용으로 더 좋아요.</p>
+      <p class="muted">반주·효과음을 걷어내고(UVR MDX-Net, PC 그래픽카드 사용) 보이스의 음높이·억양 폭·말 빠르기만 배워요. 음색은 복제하지 않아요. 노래보다 말하는 소리가 대사용으로 더 좋아요.</p>
       <div class="row">
         <button id="voiceRun" class="primary">선택한 파일 분리·학습</button>
         <span id="modelState" class="muted">분리 모델: 아직 안 불러옴 (처음 한 번 약 67MB 내려받아요)</span>
@@ -132,13 +132,16 @@
       <div id="voiceLog" class="log"></div>
     </div>
     <div class="card">
-      <h2>3. 새 목소리 만들기</h2>
+      <h2>3. 새 보이스 만들기</h2>
       <div id="voiceSummary" class="muted">학습한 자료가 아직 없어요.</div>
       <div class="row">
-        <label>목소리 이름 <input id="voiceName" value="웹 학습 목소리 1"></label>
+        <label>보이스 이름 <input id="voiceName" value="웹 학습 보이스 1"></label>
         <label class="check"><input id="voiceDelete" type="checkbox" checked> 보낸 뒤 드라이브의 원본 녹음 삭제</label>
       </div>
-      <button id="voicePublish" class="primary" disabled>폰으로 보내기</button>
+      <div class="row">
+        <button id="voiceCheck" disabled>보이스 확인</button>
+        <button id="voicePublish" class="primary" disabled>폰으로 보내기</button>
+      </div>
       <p class="muted">폰에서는 ‘창작 설정 → 목소리’에서 ‘학습한 스타일’을 고르면 이 억양이 쓰여요.</p>
     </div>
   </section>
@@ -258,5 +261,12 @@
 <footer style="text-align:center;padding:16px;font-size:12px"><a href="privacy.html">개인정보처리방침 · Privacy Policy</a></footer>
 <div id="toast"></div>
 <script type="module" src="js/app.js"></script>
+<dialog id="vcDlg" class="vc">
+    <h2>보이스 확인</h2>
+    <p id="vcInfo" class="muted"></p>
+    <ol id="vcList" class="vcList"></ol>
+    <p class="muted">이 PC 브라우저의 한국어 음성에 학습한 음높이·말 빠르기를 입혀서 들려줘요. 폰은 폰의 음성 엔진을 써서 소리 결이 조금 달라요.</p>
+    <div class="row"><button id="vcStop">멈추기</button><button id="vcClose" class="primary">닫기</button></div>
+  </dialog>
 </body>
 </html>
