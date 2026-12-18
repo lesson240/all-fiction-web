@@ -1,10 +1,10 @@
 // ALL Fiction 스튜디오 서비스 워커: 앱 화면을 저장해 두고 설치(PWA)를 가능하게 함
 // 새 버전을 올리면 VERSION 을 바꿔 주세요 (js/app.js 의 WEB_VERSION 과 같게)
-const VERSION = '0.7.3';
+const VERSION = '0.8.0';
 const CACHE = 'af-shell-' + VERSION;
 const SHELL = [
   './', 'index.html', 'style.css', 'manifest.webmanifest', 'privacy.html',
-  'js/app.js', 'js/lock.js', 'js/config.js', 'js/drive.js', 'js/gemini.js', 'js/mdx.js', 'js/prosody.js', 'js/worker.js',
+  'js/app.js', 'js/lock.js', 'js/config.js', 'js/drive.js', 'js/gemini.js', 'js/mdx.js', 'js/prosody.js', 'js/worker.js', 'js/timbre.js',
   'icons/icon-192.png', 'icons/icon-512.png',
 ];
 self.addEventListener('install', (e) => {

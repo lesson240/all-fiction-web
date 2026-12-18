@@ -144,6 +144,24 @@
       </div>
       <p class="muted">폰에서는 ‘창작 설정 → 목소리’에서 ‘학습한 스타일’을 고르면 이 억양이 쓰여요.</p>
     </div>
+    <div class="card">
+      <h2>4. 음색 만들기 (본인·동의한 녹음만)</h2>
+      <p class="muted">1번 목록에서 고른 녹음으로 목소리 결(음색)을 뽑아 폰으로 보내요. 폰은 영상 대사를 이 음색으로 바꿔 읽어요(말·억양은 그대로). 2번에서 분리한 파일은 분리된 보이스로 뽑아요. 여러 파일을 고르면 평균을 내요. 동의한 여러 사람의 녹음을 섞으면 새로운 음색이 돼요.</p>
+      <p class="muted">가수·성우·유명인 등 동의받지 않은 사람의 음색은 만들 수 없어요. ‘폰 · FLO’ 녹음은 자동으로 빠져요(억양 학습에만 써요).</p>
+      <label class="check"><input id="timbreConsent" type="checkbox"> 고른 녹음은 제 목소리이거나, 목소리 주인에게 음색 사용 동의를 받았어요.</label>
+      <div class="row">
+        <button id="timbreMake">고른 녹음으로 음색 뽑기</button>
+        <span id="timbreState" class="muted">음색 모델: 처음 한 번 약 0.8MB 내려받아요</span>
+      </div>
+      <div class="row">
+        <label>음색 이름 <input id="timbreName" value="내 보이스 1"></label>
+        <label>변형 <input id="timbreVary" type="range" min="0" max="30" value="10"> <b id="timbreVaryV">10%</b></label>
+        <label>강도 <input id="timbreStrength" type="range" min="50" max="100" value="85"> <b id="timbreStrengthV">85%</b></label>
+      </div>
+      <div id="timbreSummary" class="muted">아직 뽑은 음색이 없어요.</div>
+      <button id="timbrePublish" class="primary" disabled>음색 폰으로 보내기</button>
+      <p class="muted">변형: 뽑은 음색을 살짝 비틀어 원래 목소리와 조금 다르게 해요. 강도: 폰의 기본 TTS 결에서 이 음색 쪽으로 얼마나 옮길지예요. 소리는 폰 ‘수집’ 탭 → ‘보이스 확인’에서 들어 볼 수 있어요 (폰에서 ‘음색 모델 받기’ 한 번 필요).</p>
+    </div>
   </section>
 
   <!-- ───────── 실사 캐릭터 ───────── -->
@@ -265,7 +283,7 @@
     <h2>보이스 확인</h2>
     <p id="vcInfo" class="muted"></p>
     <ol id="vcList" class="vcList"></ol>
-    <p class="muted">이 PC 브라우저의 한국어 음성에 학습한 음높이·말 빠르기를 입혀서 들려줘요. 폰은 폰의 음성 엔진을 써서 소리 결이 조금 달라요.</p>
+    <p class="muted">이 PC 브라우저의 한국어 음성에 학습한 음높이·말 빠르기를 입혀서 들려줘요. 폰은 폰의 음성 엔진을 써서 소리 결이 조금 달라요. 4번에서 만든 음색까지 입힌 소리는 폰 ‘수집’ 탭 → ‘보이스 확인’에서 들어요.</p>
     <div class="row"><button id="vcStop">멈추기</button><button id="vcClose" class="primary">닫기</button></div>
   </dialog>
 </body>
