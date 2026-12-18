@@ -7,9 +7,18 @@ const API = 'https://www.googleapis.com/drive/v3';
 const UPLOAD = 'https://www.googleapis.com/upload/drive/v3';
 const FOLDER = 'application/vnd.google-apps.folder';
 export const SCOPE = 'https://www.googleapis.com/auth/drive.file';
+const TOKEN_KEY = 'allfiction.driveToken';
 
 export class Drive {
-  constructor() { this.token = null; this.expires = 0; this.client = null; this.rootId = null; this.folders = {}; }
+  constructor() {
+    this.token = null; this.expires = 0; this.client = null; this.rootId = null; this.folders = {};
+    // 새로고침(당겨서 새로고침 포함)해도 연결이 유지되게, 받은 토큰(최대 1시간)을 이 탭 안에만 보관해요.
+    // 탭·앱을 닫으면 지워지고, 만료되면 첫 터치 때 자동으로 다시 연결돼요.
+    try {
+      const s = JSON.parse(sessionStorage.getItem(TOKEN_KEY) || 'null');
+      if (s && s.token && Date.now() < s.expires) { this.token = s.token; this.expires = s.expires; }
+    } catch { /* 저장 공간을 못 쓰면 그냥 새로 로그인 */ }
+  }
 
   init(clientId) {
     if (!window.google?.accounts?.oauth2) throw new Error('Google 로그인 스크립트를 불러오지 못했어요');
@@ -21,7 +30,9 @@ export class Drive {
     return new Promise((resolve, reject) => {
       this.client.callback = (r) => {
         if (r.error) return reject(new Error(r.error_description || r.error));
-        this.token = r.access_token; this.expires = Date.now() + (r.expires_in - 60) * 1000; resolve();
+        this.token = r.access_token; this.expires = Date.now() + (r.expires_in - 60) * 1000;
+        try { sessionStorage.setItem(TOKEN_KEY, JSON.stringify({ token: this.token, expires: this.expires })); } catch { /* 무시 */ }
+        resolve();
       };
       this.client.error_callback = (e) => reject(new Error(e.message || e.type || '로그인 취소'));
       // prompt '' : 이미 허용한 계정이면 창이 잠깐 떴다 바로 닫혀요 (매번 동의 화면 안 나옴)
@@ -34,6 +45,11 @@ export class Drive {
   async _fetch(url, opt = {}) {
     if (!this.signedIn) throw new Error('Google 로그인이 만료됐어요. ‘드라이브 연결’을 다시 눌러 주세요.');
     const res = await fetch(url, { ...opt, headers: { ...(opt.headers || {}), Authorization: `Bearer ${this.token}` } });
+    if (res.status === 401) {   // 토큰이 취소·만료됨 → 다음 동작 때 다시 연결
+      this.token = null; this.expires = 0;
+      try { sessionStorage.removeItem(TOKEN_KEY); } catch { /* 무시 */ }
+      throw new Error('Google 연결이 끊겼어요. ‘드라이브 연결’을 다시 눌러 주세요.');
+    }
     if (!res.ok) throw new Error(`드라이브 HTTP ${res.status} ${(await res.text()).slice(0, 160)}`);
     return res;
   }

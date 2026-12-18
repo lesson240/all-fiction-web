@@ -5,7 +5,7 @@ import { generateImage, generateJson } from './gemini.js';
 import { unlocked, saveSecrets, drive, readSyncFile, pushSync, openSync, knownClientId, SYNC_AT } from './lock.js';
 
 const $ = (id) => document.getElementById(id);
-export const WEB_VERSION = '0.8.1';
+export const WEB_VERSION = '0.8.3';
 // 분리 모델(UVR Kim_Vocal_2, 66.8MB): 이 사이트에 같이 올려 둔 파일을 먼저, 안 되면 Hugging Face 사본(커밋 고정). SHA-256 으로 검증.
 // (예전 주소 huangjackson/Kim_Vocal_2 는 2026-12 에 사라져서 바꿨어요)
 const MODEL_URL = new URL('../models/Kim_Vocal_2.onnx', import.meta.url).href;
@@ -364,7 +364,7 @@ function renderTimbre() {
   $('timbreStrengthV').textContent = $('timbreStrength').value + '%';
   const fin = timbreFinal();
   $('timbreSummary').textContent = timbreBase
-    ? `녹음 ${timbreBase.files.length}개 · 말소리 ${Math.round(timbreBase.seconds)}초에서 뽑았어요. 변형 후 원래 음색과 닮은 정도 ${(similarity(timbreBase.se, fin) * 100).toFixed(1)}%`
+    ? `녹음 ${timbreBase.files.length}개 · 말소리 ${Math.round(timbreBase.seconds)}초에서 뽑았어요.${timbreBase.medianF0 ? ` 목소리 높이 ${Math.round(timbreBase.medianF0)}Hz.` : ''} 변형 후 원래 음색과 닮은 정도 ${(similarity(timbreBase.se, fin) * 100).toFixed(1)}%`
     : '아직 뽑은 음색이 없어요.';
   $('timbrePublish').disabled = !timbreBase || !$('timbreConsent').checked;
 }
@@ -378,17 +378,22 @@ $('timbreMake').onclick = async () => {
   $('timbreMake').disabled = true;
   try {
     if (use.some((i) => i.source === 'drive' && !i.vocalUrl)) await needDrive();
-    const list = [], files = []; let seconds = 0;
+    const list = [], files = [], f0s = []; let seconds = 0;
     for (const it of use) {
       $('timbreState').textContent = `${it.name} 음색 뽑는 중…`;
       const buf = it.vocalUrl ? await (await fetch(it.vocalUrl)).arrayBuffer()
         : it.source === 'drive' ? await drive.download(it.driveId) : await it.file.arrayBuffer();
-      const r = await embedVoice(await decodeMono22(buf));
+      const mono = await decodeMono22(buf);
+      const r = await embedVoice(mono);
       if (!r) { log(`${it.name}: 말소리가 없어서 음색에서 뺐어요`); continue; }
       list.push(r.se); files.push(it.name); seconds += r.seconds;
+      // 음색 모델은 음높이를 안 바꿔요 → 원래 목소리 높이를 같이 보내 폰이 TTS 높이를 맞추게
+      const st = analyzeProsody(mono, TIMBRE_SR);
+      if (st) f0s.push(st.medianF0);
     }
     if (!list.length) throw new Error('음색을 뽑을 말소리가 없어요');
-    timbreBase = { se: averageSe(list), seconds, files };
+    f0s.sort((a, b) => a - b);
+    timbreBase = { se: averageSe(list), seconds, files, medianF0: f0s.length ? f0s[f0s.length >> 1] : null };
     $('timbreState').textContent = '음색 모델 준비됨';
     if (picked.length > use.length) toast('FLO 녹음은 빼고 뽑았어요');
     if (seconds < 10) toast('말소리가 10초보다 짧아요. 20~60초면 더 정확해요');
@@ -403,7 +408,7 @@ $('timbrePublish').onclick = async () => {
     const json = {
       name, se: Array.from(timbreFinal(), (x) => Math.round(x * 1e6) / 1e6),
       strength: Number($('timbreStrength').value) / 100, variation: Number($('timbreVary').value) / 100,
-      consent: true, sources: timbreBase.files.length, seconds: Math.round(timbreBase.seconds),
+      consent: true, sources: timbreBase.files.length, ...(timbreBase.medianF0 ? { medianF0: Math.round(timbreBase.medianF0 * 10) / 10 } : {}), seconds: Math.round(timbreBase.seconds),
       model: 'openvoice-v2-int8', createdAt: new Date().toISOString(),
     };
     await drive.put('outbox', 'timbre.json', new Blob([JSON.stringify(json)], { type: 'application/json' }));

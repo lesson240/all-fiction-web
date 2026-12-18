@@ -303,7 +303,7 @@ async function tryRemembered() {
   } catch { return false; }
 }
 /** 로그인 유지를 끄고 잠가요 */
-export async function logout() { await remember(false); relock(); }
+export async function logout() { try { sessionStorage.removeItem('allfiction.driveToken'); } catch { /* 무시 */ } await remember(false); relock(); }
 
 async function opened(keep) {
   fails = 0;
