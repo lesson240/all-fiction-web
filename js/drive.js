@@ -24,7 +24,8 @@ export class Drive {
         this.token = r.access_token; this.expires = Date.now() + (r.expires_in - 60) * 1000; resolve();
       };
       this.client.error_callback = (e) => reject(new Error(e.message || e.type || '로그인 취소'));
-      this.client.requestAccessToken({ prompt: this.token ? '' : 'consent' });
+      // prompt '' : 이미 허용한 계정이면 창이 잠깐 떴다 바로 닫혀요 (매번 동의 화면 안 나옴)
+      this.client.requestAccessToken({ prompt: '', ...(this.hint ? { login_hint: this.hint } : {}) });
     });
   }
 

@@ -243,12 +243,16 @@ async function importFromDrive(file, pw, cid) {
   try { dataKeyRaw = await open(await pwKek(pw, unb64(file.pw.salt), file.pw.iter), file.pw.wrapped); } catch { throw new Error('비밀번호가 맞지 않아요 (다른 기기에서 쓰던 비밀번호)'); }
   const p = JSON.parse(td.decode(await open(await aesKey(dataKeyRaw), file.box)));
   lock = { v: 1, pw: file.pw, passkeys: [], idleMin: 15 };
-  secrets = { geminiKey: p.geminiKey || '' };
+  // 이 기기에 예전(0.6.0)부터 넣어 둔 값이 있으면 드라이브에 빈 칸을 채워요 → 시작하자마자 다시 올려서 다른 기기도 받게
+  const old = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+  const oldWorld = JSON.parse(localStorage.getItem('allfiction.world') || 'null');
+  const filled = (!p.geminiKey && old.geminiKey) || (!p.clientId && old.clientId) || (!p.world && oldWorld);
+  secrets = { geminiKey: p.geminiKey || old.geminiKey || '' };
   await encryptSecrets(secrets);
-  const old = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'); delete old.geminiKey;
-  localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...old, clientId: p.clientId || cid, ...(p.imageModel ? { imageModel: p.imageModel } : {}), ...(p.textModel ? { textModel: p.textModel } : {}) }));
+  delete old.geminiKey;
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...old, clientId: p.clientId || old.clientId || cid, ...(p.imageModel ? { imageModel: p.imageModel } : {}), ...(p.textModel ? { textModel: p.textModel } : {}) }));
   if (p.world) localStorage.setItem('allfiction.world', JSON.stringify(p.world));
-  localStorage.setItem(SYNC_AT, String(file.updatedAt || Date.now()));
+  localStorage.setItem(SYNC_AT, String(filled ? Date.now() : (file.updatedAt || Date.now())));
   saveLock(lock);
 }
 /** 비밀번호가 바뀌면 app.js 가 드라이브에 다시 올려요 */
@@ -278,8 +282,32 @@ async function busy(btn, fn) {
   const label = btn.textContent; btn.disabled = true; btn.textContent = '잠시만요…';
   try { await fn(); } catch (e) { if (e?.name !== 'NotAllowedError') msg(e.message || String(e)); else msg('취소했어요'); } finally { btn.disabled = false; btn.textContent = label; }
 }
-async function opened() {
+// ───────── 로그인 유지 (이 기기에서 30일) ─────────
+// 데이터 키를 이 브라우저 안의 꺼낼 수 없는 키로 한 번 더 감싸 두고, 다음에 열 때 비밀번호 없이 풀어요.
+const REMEMBER_DAYS = 30;
+const rememberOn = () => !!(lock?.remember && lock.remember.until > Date.now());
+async function remember(on) {
+  if (!on) { if (lock?.remember) { delete lock.remember; saveLock(lock); } await idbDel('remember').catch(() => {}); return; }
+  const k = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  await idbPut('remember', k);
+  lock.remember = { wrapped: await seal(k, dataKeyRaw), until: Date.now() + REMEMBER_DAYS * 86400000 };
+  saveLock(lock);
+}
+async function tryRemembered() {
+  if (!rememberOn()) return false;
+  try {
+    const k = await idbGet('remember');
+    if (!k) return false;
+    dataKeyRaw = await open(k, lock.remember.wrapped);
+    return true;
+  } catch { return false; }
+}
+/** 로그인 유지를 끄고 잠가요 */
+export async function logout() { await remember(false); relock(); }
+
+async function opened(keep) {
   fails = 0;
+  if (keep !== undefined) await remember(keep).catch(() => {});
   secrets = await decryptSecrets();
   screenEl.hidden = true; document.body.classList.remove('locked');
   $('lkPw').value = '';
@@ -295,7 +323,7 @@ $('lkSetupForm').onsubmit = (e) => {
   const a = $('lkNew1').value, b = $('lkNew2').value;
   if (a.length < MIN_PW) return msg(`비밀번호는 ${MIN_PW}자 이상으로 해 주세요`);
   if (a !== b) return msg('두 비밀번호가 달라요');
-  busy($('lkSetupBtn'), async () => { await setupPassword(a); $('lkNew1').value = $('lkNew2').value = ''; await opened(); });
+  busy($('lkSetupBtn'), async () => { await setupPassword(a); $('lkNew1').value = $('lkNew2').value = ''; await opened(true); });
 };
 let importFile = null;
 $('lkImport').onclick = () => busy($('lkImport'), async () => {
@@ -310,7 +338,7 @@ $('lkImport').onclick = () => busy($('lkImport'), async () => {
 });
 $('lkImportForm').onsubmit = (e) => {
   e.preventDefault();
-  busy($('lkImportBtn'), async () => { await importFromDrive(importFile, $('lkImpPw').value, $('lkCid').value.trim()); $('lkImpPw').value = ''; await opened(); });
+  busy($('lkImportBtn'), async () => { await importFromDrive(importFile, $('lkImpPw').value, $('lkCid').value.trim()); $('lkImpPw').value = ''; await opened(true); });
 };
 $('lkImportBack').onclick = () => show('setup');
 $('lkCreateBack').onclick = () => show('setup');
@@ -321,10 +349,10 @@ $('lkUnlockForm').onsubmit = (e) => {
     const wait = fails >= 5 ? Math.min(30, 2 ** (fails - 4)) : 0;
     if (wait) { msg(`여러 번 틀려서 ${wait}초 기다려요`, false); await new Promise((r) => setTimeout(r, wait * 1000)); }
     try { await unlockPassword($('lkPw').value); } catch (err) { fails++; $('lkPw').select(); throw err; }
-    await opened();
+    await opened($('lkKeep').checked);
   });
 };
-$('lkBio').onclick = () => busy($('lkBio'), async () => { await unlockPasskey(); await opened(); });
+$('lkBio').onclick = () => busy($('lkBio'), async () => { await unlockPasskey(); await opened($('lkKeep').checked); });
 $('lkForgot').onclick = () => { for (const v of screenEl.querySelectorAll('[data-view]')) v.hidden = v.dataset.view !== 'reset'; $('lkMsg').textContent = ''; };
 $('lkResetBack').onclick = () => show('unlock');
 $('lkResetGo').onclick = () => busy($('lkResetGo'), resetAll);
@@ -340,7 +368,7 @@ function relock() {
 }
 function checkIdle() {
   const min = lock?.idleMin ?? 15;
-  if (min > 0 && dataKeyRaw && Date.now() - lastActive > min * 60000) relock();
+  if (min > 0 && dataKeyRaw && !rememberOn() && Date.now() - lastActive > min * 60000) relock();
 }
 setInterval(checkIdle, 15000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkIdle(); });
@@ -361,6 +389,7 @@ function renderSettingsCard() {
   if (!lock.passkeys.length) ul.innerHTML = '<li class="muted">등록된 지문이 없어요</li>';
   $('lkAddKey').disabled = !webauthnOk();
   $('lkIdle').value = String(lock.idleMin ?? 15);
+  $('lkKeepState').textContent = rememberOn() ? `켜짐 · ${fmtDate(lock.remember.until)}까지 (자동 잠금 안 함)` : '꺼짐';
 }
 function toastLock(t, err = false) {
   const el = $('toast'); if (!el) return; el.textContent = t; el.className = 'show' + (err ? ' err' : '');
@@ -385,7 +414,7 @@ if ($('lkCard')) {
     } catch (e) { toastLock(e.message || String(e), true); }
   };
   $('lkIdle').onchange = () => { lock.idleMin = Number($('lkIdle').value); saveLock(lock); };
-  $('lkNow').onclick = relock;
+  $('lkNow').onclick = () => logout();
 }
 
 // ───────── 바깥에 주는 것 ─────────
@@ -398,4 +427,5 @@ export async function saveSecrets(obj) {
   await encryptSecrets(secrets);
 }
 
-show(lock ? 'unlock' : 'setup');
+if (lock && await tryRemembered()) await opened();
+else show(lock ? 'unlock' : 'setup');

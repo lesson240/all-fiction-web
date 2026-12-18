@@ -41,6 +41,7 @@
       <h2>잠겨 있어요</h2>
       <button id="lkBio" class="primary" type="button" hidden>지문·얼굴로 열기</button>
       <input id="lkPw" type="password" autocomplete="current-password" placeholder="비밀번호">
+      <label class="check"><input id="lkKeep" type="checkbox" checked> 이 기기에서 로그인 유지 (30일)</label>
       <button id="lkUnlockBtn" type="submit">비밀번호로 열기</button>
       <button id="lkForgot" class="link" type="button">비밀번호를 잊었어요</button>
     </form>
@@ -225,6 +226,7 @@
     <div class="card" id="lkCard">
       <h2>접속 잠금</h2>
       <p class="muted">스튜디오를 열 때 비밀번호나 지문(얼굴)이 필요해요. 비밀번호는 모든 기기에서 같고, 지문은 기기마다 따로 등록해요.</p>
+      <div class="kv"><span>로그인 유지</span><b id="lkKeepState">-</b></div>
       <div class="kv"><span>다른 기기와 동기화</span><b id="syncState">드라이브 연결 후</b></div>
       <div class="row">
         <button id="syncLink">폰에서 열 링크 보내기</button>
@@ -236,7 +238,7 @@
         <label>자동 잠금
           <select id="lkIdle"><option value="5">5분 동안 안 쓰면</option><option value="15">15분 동안 안 쓰면</option><option value="60">1시간 동안 안 쓰면</option><option value="0">자동 잠금 안 함</option></select>
         </label>
-        <button id="lkNow" style="align-self:flex-end">지금 잠그기</button>
+        <button id="lkNow" style="align-self:flex-end">로그아웃 (지금 잠그기)</button>
       </div>
       <div class="row">
         <input id="lkOldPw" type="password" autocomplete="current-password" placeholder="지금 비밀번호">
