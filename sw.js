@@ -4,7 +4,7 @@ const VERSION = '0.7.0';
 const CACHE = 'af-shell-' + VERSION;
 const SHELL = [
   './', 'index.html', 'style.css', 'manifest.webmanifest', 'privacy.html',
-  'js/app.js', 'js/lock.js', 'js/drive.js', 'js/gemini.js', 'js/mdx.js', 'js/prosody.js', 'js/worker.js',
+  'js/app.js', 'js/lock.js', 'js/config.js', 'js/drive.js', 'js/gemini.js', 'js/mdx.js', 'js/prosody.js', 'js/worker.js',
   'icons/icon-192.png', 'icons/icon-512.png',
 ];
 self.addEventListener('install', (e) => {

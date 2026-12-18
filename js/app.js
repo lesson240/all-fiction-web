@@ -1,12 +1,10 @@
 // ALL Fiction 스튜디오 – PC 브라우저에서 무거운 AI 작업을 하고 결과를 드라이브로 폰에 보냅니다.
-import { Drive } from './drive.js';
 import { analyzeProsody, mergeProfiles } from './prosody.js';
 import { generateImage, generateJson } from './gemini.js';
-import { unlocked, saveSecrets } from './lock.js';
+import { unlocked, saveSecrets, drive, readSyncFile, pushSync, openSync, SYNC_AT } from './lock.js';
 
 const $ = (id) => document.getElementById(id);
 export const WEB_VERSION = '0.7.0';
-const drive = new Drive();
 const MODEL_URL = 'https://huggingface.co/huangjackson/Kim_Vocal_2/resolve/main/Kim_Vocal_2.onnx';
 const MODEL_CACHE = 'allfiction-models-v1';
 const SR = 44100;
@@ -24,13 +22,15 @@ $('sGeminiKey').value = settings.geminiKey;
 $('sImageModel').value = settings.imageModel;
 $('sTextModel').value = settings.textModel;
 $('saveSettings').onclick = () => {
+  const before = JSON.stringify(settings);
   settings.clientId = $('sClientId').value.trim();
   settings.geminiKey = $('sGeminiKey').value.trim();
   settings.imageModel = $('sImageModel').value.trim() || 'gemini-nano-banana-2.1';
   settings.textModel = $('sTextModel').value.trim() || 'gemini-flash-latest';
   const { geminiKey, ...plain } = settings;
   localStorage.setItem('allfiction.settings', JSON.stringify(plain));
-  saveSecrets({ geminiKey }).then(() => toast('저장했어요'), fail);
+  const changed = JSON.stringify(settings) !== before;
+  saveSecrets({ geminiKey }).then(() => { toast('저장했어요'); if (changed) touchSync(); }, fail);
 };
 
 function toast(msg, err = false) {
@@ -57,9 +57,8 @@ $('driveConnect').onclick = async () => {
     if (!drive.client) drive.init(settings.clientId);
     await drive.signIn();
     await drive.folder('inbox'); await drive.folder('outbox');
-    $('driveState').textContent = '드라이브 연결됨'; $('driveState').classList.add('ok');
+    driveConnected();
     toast('드라이브에 연결했어요');
-    renderHome();
   } catch (e) { fail(e); }
 };
 async function needDrive() {
@@ -67,8 +66,19 @@ async function needDrive() {
   if (!settings.clientId) throw new Error('설정 탭에서 드라이브를 먼저 연결해 주세요');
   if (!drive.client) drive.init(settings.clientId);
   await drive.signIn();
-  $('driveState').textContent = '드라이브 연결됨'; $('driveState').classList.add('ok');
+  driveConnected();
 }
+function driveConnected() {
+  $('driveState').textContent = '드라이브 연결됨'; $('driveState').classList.add('ok');
+  syncNow().catch(fail);
+  renderHome();
+}
+// 머리말의 '드라이브 미연결'을 누르면 바로 연결 (폰에서 새로 열 때마다 한 번 눌러 주면 돼요)
+$('driveState').onclick = async () => {
+  if (drive.signedIn) return;
+  if (!settings.clientId) return goTab('settings');
+  try { await needDrive(); toast('드라이브에 연결했어요'); } catch (e) { fail(e); }
+};
 
 async function readManifest() {
   const f = (await drive.list('outbox')).find((x) => x.name === 'manifest.json');
@@ -431,7 +441,7 @@ const worldKey = 'allfiction.world';
 const savedWorld = JSON.parse(localStorage.getItem(worldKey) || 'null');
 const worldFields = ['wPreset', 'wOrg', 'wCity', 'wPersona', 'wSynopsis', 'wTags', 'cCodename', 'cChampion', 'cLook', 'cMood'];
 if (savedWorld) worldFields.forEach((k) => savedWorld[k] != null && ($(k).value = savedWorld[k]));
-worldFields.forEach((k) => $(k).addEventListener('change', () => localStorage.setItem(worldKey, JSON.stringify(Object.fromEntries(worldFields.map((x) => [x, $(x).value]))))));
+worldFields.forEach((k) => $(k).addEventListener('change', () => { localStorage.setItem(worldKey, JSON.stringify(Object.fromEntries(worldFields.map((x) => [x, $(x).value])))); touchSync(); }));
 
 $('worldDraft').onclick = async () => {
   try {
@@ -518,6 +528,75 @@ async function renderHome() {
   } catch (e) { fail(e); } finally { homeBusy = false; }
 }
 $('homeRefresh').onclick = async () => { try { await needDrive(); renderHome(); } catch (e) { fail(e); } };
+
+// ───────── 다른 기기와 설정 동기화 (암호화해서 내 드라이브에) ─────────
+const localSyncAt = () => Number(localStorage.getItem(SYNC_AT) || 0);
+const syncPayload = () => ({ clientId: settings.clientId, geminiKey: settings.geminiKey, imageModel: settings.imageModel, textModel: settings.textModel, world: JSON.parse(localStorage.getItem(worldKey) || 'null') });
+const setSync = (t, ok = true) => { $('syncState').textContent = t; $('syncState').className = ok ? 'ok' : 'no'; };
+let pushTimer = null;
+let applying = false;
+function touchSync() {
+  if (applying) return;
+  localStorage.setItem(SYNC_AT, String(Date.now()));
+  if (!drive.signedIn) { setSync('드라이브 연결하면 올라가요', false); return; }
+  clearTimeout(pushTimer); pushTimer = setTimeout(() => syncNow().catch(fail), 1200);
+}
+addEventListener('af-lock-changed', touchSync);
+async function applyPayload(p) {
+  Object.assign(settings, { clientId: p.clientId || settings.clientId, imageModel: p.imageModel || settings.imageModel, textModel: p.textModel || settings.textModel, geminiKey: p.geminiKey ?? settings.geminiKey });
+  $('sClientId').value = settings.clientId; $('sGeminiKey').value = settings.geminiKey;
+  $('sImageModel').value = settings.imageModel; $('sTextModel').value = settings.textModel;
+  const { geminiKey, ...plain } = settings;
+  localStorage.setItem('allfiction.settings', JSON.stringify(plain));
+  await saveSecrets({ geminiKey });
+  if (p.world) {
+    localStorage.setItem(worldKey, JSON.stringify(p.world));
+    worldFields.forEach((k) => p.world[k] != null && ($(k).value = p.world[k]));
+    applying = true;
+    try { $('wOrg').dispatchEvent(new Event('change')); } finally { applying = false; }
+  }
+}
+let syncing = false;
+async function syncNow(force = false) {
+  if (!drive.signedIn || syncing) return;
+  syncing = true;
+  try {
+    const remote = await readSyncFile();
+    if (remote && !force) {
+      const newer = (remote.updatedAt || 0) > localSyncAt();
+      const p = await openSync(remote, newer);
+      if (p === null) {
+        $('syncOverwrite').hidden = false;
+        setSync('드라이브에 다른 비밀번호로 만든 설정이 있어요', false);
+        return;
+      }
+      if (newer) {
+        await applyPayload(p);
+        localStorage.setItem(SYNC_AT, String(remote.updatedAt));
+        setSync('다른 기기 설정을 받았어요');
+        toast('다른 기기에서 바꾼 설정을 받았어요');
+        renderHome();
+        return;
+      }
+      if (remote.updatedAt === localSyncAt()) { setSync('최신이에요'); return; }
+    }
+    if (!localSyncAt()) localStorage.setItem(SYNC_AT, String(Date.now()));
+    await pushSync(syncPayload(), localSyncAt());
+    $('syncOverwrite').hidden = true;
+    setSync('드라이브에 올렸어요');
+  } finally { syncing = false; }
+}
+$('syncOverwrite').onclick = () => syncNow(true).then(() => toast('이 기기 설정으로 덮어썼어요'), fail);
+$('syncLink').onclick = async () => {
+  if (!settings.clientId) return toast('먼저 웹 OAuth 클라이언트 ID 를 넣어 주세요', true);
+  const url = `${location.origin}${location.pathname}?cid=${encodeURIComponent(settings.clientId)}`;
+  try {
+    if (navigator.share) await navigator.share({ title: 'ALL Fiction 스튜디오', url });
+    else { await navigator.clipboard.writeText(url); toast('링크를 복사했어요. 폰으로 보내서 열어 주세요.'); }
+  } catch (e) { if (e?.name !== 'AbortError') fail(e); }
+};
+// 잠금 화면에서 '가져오기'로 이미 로그인했으면 그대로 연결된 상태로 시작
+if (drive.signedIn) { $('driveState').textContent = '드라이브 연결됨'; $('driveState').classList.add('ok'); setSync('최신이에요'); }
 renderHome();
 
 // ───────── 폰 안내 · 설치(PWA) ─────────

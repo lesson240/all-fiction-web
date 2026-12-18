@@ -4,6 +4,11 @@
 //  - 데이터 키는 비밀번호(PBKDF2 60만 회)로 감싸 두고, 등록한 지문(패스키)으로도 감싸 둡니다.
 //  - 지문: WebAuthn PRF 를 지원하면 지문 인증 결과로만 풀리는 키(prf), 아니면 이 기기 안의 꺼낼 수 없는 키 + 서명 검증(device).
 // 비밀번호나 지문 없이는 데이터 키를 풀 수 없어서, 브라우저 저장소를 그대로 복사해 가도 키가 보이지 않아요.
+// 기기 간 동기화: 데이터 키는 모든 기기가 같은 것을 써요. 내 드라이브 'ALL Fiction/settings/studio_settings.json' 에
+//  { 비밀번호로 감싼 데이터 키, 데이터 키로 암호화한 설정 } 을 두고, 새 기기는 Google 로그인 + 같은 비밀번호로 가져와요.
+
+import { Drive } from './drive.js';
+import { DEFAULT_CLIENT_ID } from './config.js';
 
 const LOCK_KEY = 'allfiction.lock';
 const SECRET_KEY = 'allfiction.secret';
@@ -78,6 +83,7 @@ async function setupPassword(pw) {
   const old = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
   secrets = { geminiKey: old.geminiKey || '' };
   delete old.geminiKey;
+  if (!old.clientId && knownClientId()) old.clientId = knownClientId();
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(old));
   await encryptSecrets(secrets);
   saveLock(lock);
@@ -92,6 +98,7 @@ async function changePassword(oldPw, newPw) {
   const salt = rand(16);
   lock.pw = { salt: b64(salt), iter: PBKDF2_ITER, wrapped: await seal(await pwKek(newPw, salt, PBKDF2_ITER), dataKeyRaw) };
   saveLock(lock);
+  changed();
 }
 
 // ───────── 지문 (WebAuthn 패스키) ─────────
@@ -196,6 +203,56 @@ async function resetAll() {
   location.reload();
 }
 
+// ───────── 기기 간 동기화 (내 Google 드라이브) ─────────
+export const drive = new Drive();
+const SYNC_FOLDER = 'settings';
+const SYNC_NAME = 'studio_settings.json';
+export const SYNC_AT = 'allfiction.syncAt';
+const kidOf = async (raw) => b64(new Uint8Array(await crypto.subtle.digest('SHA-256', raw)).slice(0, 8));
+const params = new URLSearchParams(location.search);
+/** 알고 있는 웹 OAuth 클라이언트 ID: 저장된 설정 → ?cid= 링크 → config.js */
+export function knownClientId() {
+  return JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}').clientId || params.get('cid') || DEFAULT_CLIENT_ID || '';
+}
+async function connectDrive(cid) {
+  if (!cid) throw new Error('웹 OAuth 클라이언트 ID 가 필요해요');
+  if (!drive.client) drive.init(cid);
+  await drive.signIn();
+}
+export async function readSyncFile() {
+  const f = (await drive.list(SYNC_FOLDER)).find((x) => x.name === SYNC_NAME);
+  return f ? JSON.parse(await drive.downloadText(f.id)) : null;
+}
+/** 설정을 데이터 키로 암호화해서 드라이브에 올려요 */
+export async function pushSync(payload, updatedAt) {
+  if (!dataKeyRaw) throw new Error('잠겨 있어요');
+  const file = { v: 1, app: 'allfiction-studio', updatedAt, kid: await kidOf(dataKeyRaw), pw: lock.pw,
+    box: await seal(await aesKey(dataKeyRaw), te.encode(JSON.stringify(payload))) };
+  await drive.put(SYNC_FOLDER, SYNC_NAME, new Blob([JSON.stringify(file)], { type: 'application/json' }));
+}
+/** 드라이브 설정을 풀어요. 다른 데이터 키(다른 잠금)로 만든 파일이면 null. adoptPw 면 다른 기기에서 바꾼 비밀번호를 따라가요 */
+export async function openSync(file, adoptPw) {
+  if (!dataKeyRaw) throw new Error('잠겨 있어요');
+  if (file.kid !== await kidOf(dataKeyRaw)) return null;
+  if (adoptPw && file.pw && JSON.stringify(file.pw) !== JSON.stringify(lock.pw)) { lock.pw = file.pw; saveLock(lock); }
+  return JSON.parse(td.decode(await open(await aesKey(dataKeyRaw), file.box)));
+}
+// 새 기기: 드라이브의 설정을 같은 비밀번호로 풀어서 이 기기 잠금으로 삼아요
+async function importFromDrive(file, pw, cid) {
+  try { dataKeyRaw = await open(await pwKek(pw, unb64(file.pw.salt), file.pw.iter), file.pw.wrapped); } catch { throw new Error('비밀번호가 맞지 않아요 (다른 기기에서 쓰던 비밀번호)'); }
+  const p = JSON.parse(td.decode(await open(await aesKey(dataKeyRaw), file.box)));
+  lock = { v: 1, pw: file.pw, passkeys: [], idleMin: 15 };
+  secrets = { geminiKey: p.geminiKey || '' };
+  await encryptSecrets(secrets);
+  const old = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'); delete old.geminiKey;
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...old, clientId: p.clientId || cid, ...(p.imageModel ? { imageModel: p.imageModel } : {}), ...(p.textModel ? { textModel: p.textModel } : {}) }));
+  if (p.world) localStorage.setItem('allfiction.world', JSON.stringify(p.world));
+  localStorage.setItem(SYNC_AT, String(file.updatedAt || Date.now()));
+  saveLock(lock);
+}
+/** 비밀번호가 바뀌면 app.js 가 드라이브에 다시 올려요 */
+const changed = () => dispatchEvent(new Event('af-lock-changed'));
+
 // ───────── 잠금 화면 ─────────
 const $ = (id) => document.getElementById(id);
 const screenEl = $('lockScreen');
@@ -211,7 +268,8 @@ function show(view) {
   $('lkMsg').textContent = '';
   const has = lock?.passkeys?.length > 0 && webauthnOk();
   $('lkBio').hidden = !has;
-  setTimeout(() => (view === 'setup' ? $('lkNew1') : $('lkPw')).focus(), 50);
+  if (view === 'setup') { const cid = knownClientId(); $('lkCid').value = cid; $('lkCidWrap').hidden = !!cid; }
+  if (view === 'unlock') setTimeout(() => $('lkPw').focus(), 50);
 }
 function msg(t, err = true) { const m = $('lkMsg'); m.textContent = t; m.className = err ? 'err' : 'ok'; }
 async function busy(btn, fn) {
@@ -237,6 +295,22 @@ $('lkSetupForm').onsubmit = (e) => {
   if (a !== b) return msg('두 비밀번호가 달라요');
   busy($('lkSetupBtn'), async () => { await setupPassword(a); $('lkNew1').value = $('lkNew2').value = ''; await opened(); });
 };
+let importFile = null;
+$('lkImport').onclick = () => busy($('lkImport'), async () => {
+  const cid = $('lkCid').value.trim();
+  if (!cid) { $('lkCidWrap').hidden = false; throw new Error('PC 설정 탭의 웹 OAuth 클라이언트 ID 를 넣어 주세요 (PC 에서 보낸 링크로 열면 자동으로 들어가요)'); }
+  await connectDrive(cid);
+  importFile = await readSyncFile();
+  if (!importFile) throw new Error('드라이브에 저장된 설정이 없어요. PC 스튜디오 0.7.0 에서 드라이브를 한 번 연결하면 올라가요. 아니면 아래에서 새로 만드세요.');
+  for (const v of screenEl.querySelectorAll('[data-view]')) v.hidden = v.dataset.view !== 'import';
+  msg('드라이브에서 설정을 찾았어요', false);
+  setTimeout(() => $('lkImpPw').focus(), 50);
+});
+$('lkImportForm').onsubmit = (e) => {
+  e.preventDefault();
+  busy($('lkImportBtn'), async () => { await importFromDrive(importFile, $('lkImpPw').value, $('lkCid').value.trim()); $('lkImpPw').value = ''; await opened(); });
+};
+$('lkImportBack').onclick = () => show('setup');
 $('lkUnlockForm').onsubmit = (e) => {
   e.preventDefault();
   busy($('lkUnlockBtn'), async () => {
