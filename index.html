@@ -230,7 +230,11 @@
       <div class="kv"><span>다른 기기와 동기화</span><b id="syncState">드라이브 연결 후</b></div>
       <div class="row">
         <button id="syncLink">폰에서 열 링크 보내기</button>
-        <button id="syncOverwrite" class="danger" hidden>이 기기 설정으로 드라이브 덮어쓰기</button>
+      </div>
+      <div id="syncJoin" class="row" hidden>
+        <input id="syncJoinPw" type="password" autocomplete="current-password" placeholder="드라이브 계정 비밀번호 (먼저 만든 기기의)">
+        <button id="syncJoinBtn" class="primary">이 계정에 합치기</button>
+        <button id="syncOverwrite" class="link">대신 이 기기 설정으로 덮어쓰기</button>
       </div>
       <div class="row"><b style="flex:1;font-size:14px">등록된 지문·얼굴</b><button id="lkAddKey">이 기기 지문 등록</button></div>
       <ul id="lkKeys" class="plain"></ul>

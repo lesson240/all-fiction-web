@@ -1,7 +1,7 @@
 // ALL Fiction 스튜디오 – PC 브라우저에서 무거운 AI 작업을 하고 결과를 드라이브로 폰에 보냅니다.
 import { analyzeProsody, mergeProfiles } from './prosody.js';
 import { generateImage, generateJson } from './gemini.js';
-import { unlocked, saveSecrets, drive, readSyncFile, pushSync, openSync, SYNC_AT } from './lock.js';
+import { unlocked, saveSecrets, drive, readSyncFile, pushSync, openSync, joinAccount, SYNC_AT } from './lock.js';
 
 const $ = (id) => document.getElementById(id);
 export const WEB_VERSION = '0.7.1';
@@ -567,8 +567,9 @@ async function syncNow(force = false) {
       const newer = (remote.updatedAt || 0) > localSyncAt();
       const p = await openSync(remote, newer);
       if (p === null) {
-        $('syncOverwrite').hidden = false;
-        setSync('드라이브에 다른 비밀번호로 만든 설정이 있어요', false);
+        $('syncJoin').hidden = false;
+        setSync('다른 기기에서 만든 계정이 있어요. 그 비밀번호로 합쳐 주세요', false);
+        if (!$('tab-settings').classList.contains('on')) toast('다른 기기에서 만든 계정이 있어요. 설정 탭에서 합쳐 주세요.', true);
         return;
       }
       if (newer) {
@@ -583,10 +584,24 @@ async function syncNow(force = false) {
     }
     if (!localSyncAt()) localStorage.setItem(SYNC_AT, String(Date.now()));
     await pushSync(syncPayload(), localSyncAt());
-    $('syncOverwrite').hidden = true;
+    $('syncJoin').hidden = true;
     setSync('드라이브에 올렸어요');
   } finally { syncing = false; }
 }
+$('syncJoinBtn').onclick = async () => {
+  try {
+    const remote = await readSyncFile();
+    if (!remote) throw new Error('드라이브에 설정이 없어요');
+    const p = await joinAccount(remote, $('syncJoinPw').value);
+    $('syncJoinPw').value = '';
+    // 드라이브 값이 우선, 빈 칸은 이 기기 값으로 채워서 다시 올려요
+    const mine = syncPayload();
+    await applyPayload({ ...mine, ...Object.fromEntries(Object.entries(p).filter(([, v]) => v)) });
+    localStorage.setItem(SYNC_AT, String(Date.now()));
+    await syncNow(true);
+    toast('계정에 합쳤어요. 이제 다른 기기와 같은 비밀번호로 열려요. 지문은 다시 등록해 주세요.');
+  } catch (e) { fail(e); }
+};
 $('syncOverwrite').onclick = () => syncNow(true).then(() => toast('이 기기 설정으로 덮어썼어요'), fail);
 $('syncLink').onclick = async () => {
   if (!settings.clientId) return toast('먼저 웹 OAuth 클라이언트 ID 를 넣어 주세요', true);
