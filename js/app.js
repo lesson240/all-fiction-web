@@ -4,7 +4,7 @@ import { generateImage, generateJson } from './gemini.js';
 import { unlocked, saveSecrets, drive, readSyncFile, pushSync, openSync, joinAccount, SYNC_AT } from './lock.js';
 
 const $ = (id) => document.getElementById(id);
-export const WEB_VERSION = '0.7.1';
+export const WEB_VERSION = '0.7.2';
 const MODEL_URL = 'https://huggingface.co/huangjackson/Kim_Vocal_2/resolve/main/Kim_Vocal_2.onnx';
 const MODEL_CACHE = 'allfiction-models-v1';
 const SR = 44100;

@@ -258,6 +258,7 @@ async function importFromDrive(file, pw, cid) {
 /** 이 기기가 따로 잠금을 만들었는데 드라이브에 다른 계정 설정이 있을 때: 그 비밀번호로 계정 키를 받아 이 기기를 합쳐요.
  *  돌려주는 값은 드라이브 설정. 지문 등록은 키가 바뀌어서 다시 해야 해요. */
 export async function joinAccount(file, pw) {
+  if (file.kid === await kidOf(dataKeyRaw)) throw new Error('드라이브 설정은 이미 이 기기 계정이에요. 합칠 필요가 없어요. 다른 기기에서 이 기기 비밀번호로 합쳐 주세요.');
   let key;
   try { key = await open(await pwKek(pw, unb64(file.pw.salt), file.pw.iter), file.pw.wrapped); } catch { throw new Error('드라이브 계정의 비밀번호가 맞지 않아요'); }
   const p = JSON.parse(td.decode(await open(await aesKey(key), file.box)));

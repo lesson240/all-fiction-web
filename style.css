@@ -3,6 +3,7 @@
   --cyan: #22e6ff; --magenta: #ff2bd6; --good: #3ddc84; --warn: #ffb020; --bad: #ff5470;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; }
 header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 20px; padding: 12px 24px; background: #0f0d1c; border-bottom: 1px solid var(--line); }
 .brand { font-weight: 800; letter-spacing: .5px; color: var(--cyan); }
