@@ -4,7 +4,7 @@ import { generateImage, generateJson } from './gemini.js';
 import { unlocked, saveSecrets, drive, readSyncFile, pushSync, openSync, SYNC_AT } from './lock.js';
 
 const $ = (id) => document.getElementById(id);
-export const WEB_VERSION = '0.7.0';
+export const WEB_VERSION = '0.7.1';
 const MODEL_URL = 'https://huggingface.co/huangjackson/Kim_Vocal_2/resolve/main/Kim_Vocal_2.onnx';
 const MODEL_CACHE = 'allfiction-models-v1';
 const SR = 44100;
@@ -69,6 +69,7 @@ async function needDrive() {
   driveConnected();
 }
 function driveConnected() {
+  localStorage.setItem('allfiction.driveWas', '1');
   $('driveState').textContent = '드라이브 연결됨'; $('driveState').classList.add('ok');
   syncNow().catch(fail);
   renderHome();
@@ -598,6 +599,15 @@ $('syncLink').onclick = async () => {
 // 잠금 화면에서 '가져오기'로 이미 로그인했으면 그대로 연결된 상태로 시작
 if (drive.signedIn) driveConnected();
 else renderHome();
+// 전에 드라이브를 연결했던 기기면, 화면을 처음 누를 때 자동으로 다시 연결 (Google 토큰은 1시간짜리라 열 때마다 필요)
+if (!drive.signedIn && localStorage.getItem('allfiction.driveWas') && settings.clientId) {
+  const auto = (e) => {
+    if (drive.signedIn || e.target.closest?.('#driveState, #driveConnect')) return;
+    removeEventListener('click', auto, true);
+    needDrive().catch(() => {});
+  };
+  addEventListener('click', auto, true);
+}
 
 // ───────── 폰 안내 · 설치(PWA) ─────────
 const isPhone = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || matchMedia('(max-width: 720px)').matches;
