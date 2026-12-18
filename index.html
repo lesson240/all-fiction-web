@@ -16,24 +16,26 @@
   <div class="lkBox">
     <div class="brand">ALL Fiction <span>스튜디오</span></div>
     <div data-view="setup" hidden>
-      <h2>다른 기기에서 쓰던 설정 가져오기</h2>
-      <p class="muted">PC 에서 이미 잠금을 만들었다면, 같은 Google 계정으로 로그인하고 그때 정한 비밀번호를 넣으면 클라이언트 ID·Gemini 키·세계관이 그대로 들어와요.</p>
+      <h2>Google 계정으로 시작하기</h2>
+      <p class="muted">폰이든 PC든 여기서 바로 시작해요. 처음이면 잠금 비밀번호를 만들고, 다른 기기에서 이미 만들었다면 그 비밀번호만 넣으면 설정이 그대로 들어와요.</p>
       <label id="lkCidWrap" hidden>웹 OAuth 클라이언트 ID <input id="lkCid" placeholder="…apps.googleusercontent.com"></label>
-      <button id="lkImport" class="primary" type="button">Google 로그인해서 가져오기</button>
+      <button id="lkImport" class="primary" type="button">Google로 로그인</button>
+      <button id="lkLocalOnly" class="link" type="button">로그인 없이 이 기기에서만 쓰기</button>
     </div>
     <form id="lkImportForm" data-view="import" hidden>
       <h2>비밀번호 확인</h2>
-      <p class="muted">다른 기기에서 정한 잠금 비밀번호를 넣어 주세요.</p>
+      <p class="muted">이 계정에 저장된 설정이 있어요. 다른 기기에서 정한 잠금 비밀번호를 넣어 주세요.</p>
       <input id="lkImpPw" type="password" autocomplete="current-password" placeholder="비밀번호">
-      <button id="lkImportBtn" class="primary" type="submit">가져오기</button>
+      <button id="lkImportBtn" class="primary" type="submit">열기</button>
       <button id="lkImportBack" class="link" type="button">돌아가기</button>
     </form>
-    <form id="lkSetupForm" data-view="setup" hidden>
-      <h2>처음이에요: 잠금 비밀번호 만들기</h2>
-      <p class="muted">이 비밀번호로 Gemini 키와 설정이 암호화돼요. 드라이브를 연결하면 암호화된 채로 내 드라이브에 올라가서, 다른 기기는 같은 비밀번호로 가져와요. 만든 뒤 설정 탭에서 지문(얼굴)도 등록할 수 있어요.</p>
+    <form id="lkSetupForm" data-view="create" hidden>
+      <h2>잠금 비밀번호 만들기</h2>
+      <p class="muted">이 비밀번호로 Gemini 키와 설정이 암호화돼요. 로그인했다면 암호화된 채로 내 드라이브에 저장돼서, 다른 기기는 같은 비밀번호로 열어요. 만든 뒤 설정 탭에서 지문(얼굴)도 등록할 수 있어요.</p>
       <input id="lkNew1" type="password" autocomplete="new-password" placeholder="새 비밀번호 (8자 이상)">
       <input id="lkNew2" type="password" autocomplete="new-password" placeholder="한 번 더">
-      <button id="lkSetupBtn" type="submit">잠금 만들기</button>
+      <button id="lkSetupBtn" class="primary" type="submit">잠금 만들기</button>
+      <button id="lkCreateBack" class="link" type="button">돌아가기</button>
     </form>
     <form id="lkUnlockForm" data-view="unlock" hidden>
       <h2>잠겨 있어요</h2>

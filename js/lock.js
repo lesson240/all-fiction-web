@@ -83,7 +83,8 @@ async function setupPassword(pw) {
   const old = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
   secrets = { geminiKey: old.geminiKey || '' };
   delete old.geminiKey;
-  if (!old.clientId && knownClientId()) old.clientId = knownClientId();
+  const cid = $('lkCid').value.trim() || knownClientId();
+  if (!old.clientId && cid) old.clientId = cid;
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(old));
   await encryptSecrets(secrets);
   saveLock(lock);
@@ -270,6 +271,7 @@ function show(view) {
   $('lkBio').hidden = !has;
   if (view === 'setup') { const cid = knownClientId(); $('lkCid').value = cid; $('lkCidWrap').hidden = !!cid; }
   if (view === 'unlock') setTimeout(() => $('lkPw').focus(), 50);
+  if (view === 'create') setTimeout(() => $('lkNew1').focus(), 50);
 }
 function msg(t, err = true) { const m = $('lkMsg'); m.textContent = t; m.className = err ? 'err' : 'ok'; }
 async function busy(btn, fn) {
@@ -298,12 +300,12 @@ $('lkSetupForm').onsubmit = (e) => {
 let importFile = null;
 $('lkImport').onclick = () => busy($('lkImport'), async () => {
   const cid = $('lkCid').value.trim();
-  if (!cid) { $('lkCidWrap').hidden = false; throw new Error('PC 설정 탭의 웹 OAuth 클라이언트 ID 를 넣어 주세요 (PC 에서 보낸 링크로 열면 자동으로 들어가요)'); }
+  if (!cid) { $('lkCidWrap').hidden = false; throw new Error('Google Cloud 의 웹 OAuth 클라이언트 ID 를 한 번 넣어 주세요'); }
   await connectDrive(cid);
   importFile = await readSyncFile();
-  if (!importFile) throw new Error('드라이브에 저장된 설정이 없어요. PC 스튜디오 0.7.0 에서 드라이브를 한 번 연결하면 올라가요. 아니면 아래에서 새로 만드세요.');
+  if (!importFile) { show('create'); msg('Google 로그인됐어요. 이 계정은 처음이라 잠금 비밀번호를 만들어 주세요.', false); return; }
   for (const v of screenEl.querySelectorAll('[data-view]')) v.hidden = v.dataset.view !== 'import';
-  msg('드라이브에서 설정을 찾았어요', false);
+  msg('', false);
   setTimeout(() => $('lkImpPw').focus(), 50);
 });
 $('lkImportForm').onsubmit = (e) => {
@@ -311,6 +313,8 @@ $('lkImportForm').onsubmit = (e) => {
   busy($('lkImportBtn'), async () => { await importFromDrive(importFile, $('lkImpPw').value, $('lkCid').value.trim()); $('lkImpPw').value = ''; await opened(); });
 };
 $('lkImportBack').onclick = () => show('setup');
+$('lkCreateBack').onclick = () => show('setup');
+$('lkLocalOnly').onclick = () => show('create');
 $('lkUnlockForm').onsubmit = (e) => {
   e.preventDefault();
   busy($('lkUnlockBtn'), async () => {
