@@ -1,6 +1,6 @@
 // ALL Fiction 스튜디오 서비스 워커: 앱 화면을 저장해 두고 설치(PWA)를 가능하게 함
 // 새 버전을 올리면 VERSION 을 바꿔 주세요 (js/app.js 의 WEB_VERSION 과 같게)
-const VERSION = '0.8.1';
+const VERSION = '0.8.2';
 const CACHE = 'af-shell-' + VERSION;
 const SHELL = [
   './', 'index.html', 'style.css', 'manifest.webmanifest', 'privacy.html',

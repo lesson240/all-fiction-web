@@ -5,7 +5,7 @@ import { generateImage, generateJson } from './gemini.js';
 import { unlocked, saveSecrets, drive, readSyncFile, pushSync, openSync, knownClientId, SYNC_AT } from './lock.js';
 
 const $ = (id) => document.getElementById(id);
-export const WEB_VERSION = '0.8.1';
+export const WEB_VERSION = '0.8.2';
 // 분리 모델(UVR Kim_Vocal_2, 66.8MB): 이 사이트에 같이 올려 둔 파일을 먼저, 안 되면 Hugging Face 사본(커밋 고정). SHA-256 으로 검증.
 // (예전 주소 huangjackson/Kim_Vocal_2 는 2026-12 에 사라져서 바꿨어요)
 const MODEL_URL = new URL('../models/Kim_Vocal_2.onnx', import.meta.url).href;
