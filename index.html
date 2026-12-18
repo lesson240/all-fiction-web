@@ -206,50 +206,48 @@
 
   <!-- ───────── 설정 ───────── -->
   <section id="tab-settings" class="tab">
-    <div class="card">
-      <h2>Google 드라이브</h2>
-      <p class="muted">폰 앱과 <b>같은 Google Cloud 프로젝트</b>에서 ‘웹 애플리케이션’ OAuth 클라이언트를 만들고, 이 페이지 주소를 ‘승인된 자바스크립트 원본’에 넣어 주세요. 그래야 폰이 올린 파일이 보여요.</p>
-      <label>웹 OAuth 클라이언트 ID <input id="sClientId" class="grow" placeholder="…apps.googleusercontent.com"></label>
-      <button id="driveConnect" class="primary">드라이브 연결</button>
-    </div>
-    <div class="card">
-      <h2>Gemini</h2>
-      <label>API 키 <input id="sGeminiKey" type="password" class="grow"></label>
-      <label>이미지 모델 <input id="sImageModel" list="imageModels"></label>
-      <datalist id="imageModels">
-        <option value="gemini-nano-banana-2.1"><option value="gemini-3.1-flash-image"><option value="gemini-3.1-flash-lite-image"><option value="gemini-3-pro-image">
-      </datalist>
-      <label>글 모델 <input id="sTextModel"></label>
-      <p class="muted">키와 설정은 이 브라우저에만 저장돼요 (서버 없음). API 키는 접속 잠금 비밀번호·지문으로 암호화돼요.</p>
-      <button id="saveSettings">저장</button>
-    </div>
-    <div class="card" id="lkCard">
-      <h2>접속 잠금</h2>
-      <p class="muted">스튜디오를 열 때 비밀번호나 지문(얼굴)이 필요해요. 비밀번호는 모든 기기에서 같고, 지문은 기기마다 따로 등록해요.</p>
-      <div class="kv"><span>로그인 유지</span><b id="lkKeepState">-</b></div>
-      <div class="kv"><span>다른 기기와 동기화</span><b id="syncState">드라이브 연결 후</b></div>
-      <div class="row">
-        <button id="syncLink">폰에서 열 링크 보내기</button>
+    <details class="card fold">
+      <summary><h2>Google 드라이브</h2></summary>
+      <div class="fold-body">
+        <p class="muted">폰 앱과 <b>같은 Google Cloud 프로젝트</b>에서 ‘웹 애플리케이션’ OAuth 클라이언트를 만들고, 이 페이지 주소를 ‘승인된 자바스크립트 원본’에 넣어 주세요. 그래야 폰이 올린 파일이 보여요.</p>
+        <label>웹 OAuth 클라이언트 ID <input id="sClientId" class="grow" placeholder="…apps.googleusercontent.com"></label>
+        <button id="driveConnect" class="primary">드라이브 연결</button>
       </div>
-      <div id="syncJoin" class="row" hidden>
-        <input id="syncJoinPw" type="password" autocomplete="current-password" placeholder="드라이브 계정 비밀번호 (먼저 만든 기기의)">
-        <button id="syncJoinBtn" class="primary">이 계정에 합치기</button>
-        <button id="syncOverwrite" class="link">대신 이 기기 설정으로 덮어쓰기</button>
+    </details>
+    <details class="card fold">
+      <summary><h2>Gemini</h2></summary>
+      <div class="fold-body">
+        <label>API 키 <input id="sGeminiKey" type="password" class="grow"></label>
+        <label>이미지 모델 <input id="sImageModel" list="imageModels"></label>
+        <datalist id="imageModels">
+          <option value="gemini-nano-banana-2.1"><option value="gemini-3.1-flash-image"><option value="gemini-3.1-flash-lite-image"><option value="gemini-3-pro-image">
+        </datalist>
+        <label>글 모델 <input id="sTextModel"></label>
+        <p class="muted">서버는 없어요. API 키와 설정은 잠금 비밀번호로 암호화돼서 내 드라이브를 통해 다른 기기와 자동으로 맞춰져요.</p>
+        <button id="saveSettings">저장</button>
       </div>
-      <div class="row"><b style="flex:1;font-size:14px">등록된 지문·얼굴</b><button id="lkAddKey">이 기기 지문 등록</button></div>
-      <ul id="lkKeys" class="plain"></ul>
-      <div class="row">
-        <label>자동 잠금
-          <select id="lkIdle"><option value="5">5분 동안 안 쓰면</option><option value="15">15분 동안 안 쓰면</option><option value="60">1시간 동안 안 쓰면</option><option value="0">자동 잠금 안 함</option></select>
-        </label>
-        <button id="lkNow" style="align-self:flex-end">로그아웃 (지금 잠그기)</button>
+    </details>
+    <details class="card fold" id="lkCard">
+      <summary><h2>접속 잠금</h2></summary>
+      <div class="fold-body">
+        <p class="muted">스튜디오를 열 때 비밀번호나 지문(얼굴)이 필요해요. 비밀번호는 모든 기기에서 같고, 지문은 기기마다 따로 등록해요.</p>
+        <div class="kv"><span>로그인 유지</span><b id="lkKeepState">-</b></div>
+        <div class="kv"><span>다른 기기와 동기화</span><b id="syncState">드라이브 연결 후</b></div>
+        <div class="row"><b style="flex:1;font-size:14px">등록된 지문·얼굴</b><button id="lkAddKey">이 기기 지문 등록</button></div>
+        <ul id="lkKeys" class="plain"></ul>
+        <div class="row">
+          <label>자동 잠금
+            <select id="lkIdle"><option value="5">5분 동안 안 쓰면</option><option value="15">15분 동안 안 쓰면</option><option value="60">1시간 동안 안 쓰면</option><option value="0">자동 잠금 안 함</option></select>
+          </label>
+          <button id="lkNow" style="align-self:flex-end">로그아웃 (지금 잠그기)</button>
+        </div>
+        <div class="row">
+          <input id="lkOldPw" type="password" autocomplete="current-password" placeholder="지금 비밀번호">
+          <input id="lkNewPw" type="password" autocomplete="new-password" placeholder="새 비밀번호 (8자 이상)">
+          <button id="lkChangePw">비밀번호 바꾸기</button>
+        </div>
       </div>
-      <div class="row">
-        <input id="lkOldPw" type="password" autocomplete="current-password" placeholder="지금 비밀번호">
-        <input id="lkNewPw" type="password" autocomplete="new-password" placeholder="새 비밀번호 (8자 이상)">
-        <button id="lkChangePw">비밀번호 바꾸기</button>
-      </div>
-    </div>
+    </details>
     <div class="card">
       <h2>분리 모델</h2>
       <p class="muted">자동으로 내려받지 못하면 <a href="https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/Kim_Vocal_2.onnx" target="_blank" rel="noopener">Kim_Vocal_2.onnx</a> 를 받아서 여기서 골라 주세요.</p>
