@@ -103,3 +103,21 @@ nav .short { display: none; }
   footer { padding-bottom: calc(80px + env(safe-area-inset-bottom)) !important; }
 }
 @media (display-mode: standalone) { header { padding-top: max(10px, env(safe-area-inset-top)); } }
+
+/* 접속 잠금 */
+#lockScreen { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px; background: radial-gradient(circle at 30% 20%, #1c1640, var(--bg) 70%); }
+#lockScreen[hidden] { display: none; }
+body.locked > header, body.locked > main, body.locked > footer { visibility: hidden; }
+.lkBox { width: min(380px, 100%); background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 14px; }
+.lkBox .brand { font-size: 18px; }
+.lkBox form, .lkBox [data-view] { display: flex; flex-direction: column; gap: 10px; }
+.lkBox [hidden] { display: none; }
+.lkBox input { font-size: 16px; padding: 10px 12px; }
+.lkBox button { padding: 10px 14px; }
+button.link { background: none; border: 0; color: var(--muted); font-size: 13px; text-decoration: underline; padding: 4px; }
+button.danger { background: #3a1222; border-color: var(--bad); color: #ffd0da; }
+#lkMsg { margin: 0; min-height: 1.2em; font-size: 13px; }
+#lkMsg.err { color: var(--bad); } #lkMsg.ok { color: var(--muted); }
+select { background: #0e0c1a; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: inherit; }
+#lkKeys li { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; }
+#lkKeys li button { padding: 4px 10px; font-size: 13px; }

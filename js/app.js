@@ -2,18 +2,22 @@
 import { Drive } from './drive.js';
 import { analyzeProsody, mergeProfiles } from './prosody.js';
 import { generateImage, generateJson } from './gemini.js';
+import { unlocked, saveSecrets } from './lock.js';
 
 const $ = (id) => document.getElementById(id);
-export const WEB_VERSION = '0.6.0';
+export const WEB_VERSION = '0.7.0';
 const drive = new Drive();
 const MODEL_URL = 'https://huggingface.co/huangjackson/Kim_Vocal_2/resolve/main/Kim_Vocal_2.onnx';
 const MODEL_CACHE = 'allfiction-models-v1';
 const SR = 44100;
 
 // ───────── 설정 ─────────
+// 접속 잠금이 풀릴 때까지 기다려요. Gemini 키는 잠금 키로 암호화돼 있어요 (js/lock.js)
+const secrets = await unlocked;
 const settings = Object.assign(
-  { clientId: '', geminiKey: '', imageModel: 'gemini-nano-banana-2.1', textModel: 'gemini-flash-latest' },
+  { clientId: '', imageModel: 'gemini-nano-banana-2.1', textModel: 'gemini-flash-latest' },
   JSON.parse(localStorage.getItem('allfiction.settings') || '{}'),
+  { geminiKey: secrets.geminiKey || '' },
 );
 $('sClientId').value = settings.clientId;
 $('sGeminiKey').value = settings.geminiKey;
@@ -24,8 +28,9 @@ $('saveSettings').onclick = () => {
   settings.geminiKey = $('sGeminiKey').value.trim();
   settings.imageModel = $('sImageModel').value.trim() || 'gemini-nano-banana-2.1';
   settings.textModel = $('sTextModel').value.trim() || 'gemini-flash-latest';
-  localStorage.setItem('allfiction.settings', JSON.stringify(settings));
-  toast('저장했어요');
+  const { geminiKey, ...plain } = settings;
+  localStorage.setItem('allfiction.settings', JSON.stringify(plain));
+  saveSecrets({ geminiKey }).then(() => toast('저장했어요'), fail);
 };
 
 function toast(msg, err = false) {
