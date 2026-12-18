@@ -1,7 +1,7 @@
 // ALL Fiction 스튜디오 – PC 브라우저에서 무거운 AI 작업을 하고 결과를 드라이브로 폰에 보냅니다.
 import { analyzeProsody, mergeProfiles } from './prosody.js';
 import { generateImage, generateJson } from './gemini.js';
-import { unlocked, saveSecrets, drive, readSyncFile, pushSync, openSync, joinAccount, SYNC_AT } from './lock.js';
+import { unlocked, saveSecrets, drive, readSyncFile, pushSync, openSync, joinAccount, knownClientId, SYNC_AT } from './lock.js';
 
 const $ = (id) => document.getElementById(id);
 export const WEB_VERSION = '0.7.2';
@@ -17,6 +17,12 @@ const settings = Object.assign(
   JSON.parse(localStorage.getItem('allfiction.settings') || '{}'),
   { geminiKey: secrets.geminiKey || '' },
 );
+// 클라이언트 ID 가 없으면 ?cid= 링크나 config.js 값을 써요 (PC 의 ‘폰에서 열 링크 보내기’)
+if (!settings.clientId && knownClientId()) {
+  settings.clientId = knownClientId();
+  const { geminiKey: _g, ...plain0 } = settings;
+  localStorage.setItem('allfiction.settings', JSON.stringify(plain0));
+}
 $('sClientId').value = settings.clientId;
 $('sGeminiKey').value = settings.geminiKey;
 $('sImageModel').value = settings.imageModel;
@@ -77,7 +83,11 @@ function driveConnected() {
 // 머리말의 '드라이브 미연결'을 누르면 바로 연결 (폰에서 새로 열 때마다 한 번 눌러 주면 돼요)
 $('driveState').onclick = async () => {
   if (drive.signedIn) return;
-  if (!settings.clientId) return goTab('settings');
+  if (!settings.clientId) {
+    goTab('settings');
+    $('sClientId').scrollIntoView({ block: 'center' }); $('sClientId').focus();
+    return toast('먼저 웹 OAuth 클라이언트 ID 를 넣고 저장해 주세요 (PC 설정 탭에 있는 값)', true);
+  }
   try { await needDrive(); toast('드라이브에 연결했어요'); } catch (e) { fail(e); }
 };
 
