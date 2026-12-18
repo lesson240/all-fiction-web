@@ -4,7 +4,7 @@ import { generateImage, generateJson } from './gemini.js';
 import { unlocked, saveSecrets, drive, readSyncFile, pushSync, openSync, joinAccount, SYNC_AT } from './lock.js';
 
 const $ = (id) => document.getElementById(id);
-export const WEB_VERSION = '0.7.2';
+export const WEB_VERSION = '0.7.3';
 const MODEL_URL = 'https://huggingface.co/huangjackson/Kim_Vocal_2/resolve/main/Kim_Vocal_2.onnx';
 const MODEL_CACHE = 'allfiction-models-v1';
 const SR = 44100;
@@ -120,6 +120,7 @@ function renderVoice() {
     ? `<span class="stat">평균 음높이 ${merged.medianF0}Hz · 억양 폭 ${merged.f0Range}반음 · 말 빠르기 ${merged.syllablesPerSec}음절/초</span> (자료 ${merged.sources}개, 말소리 ${merged.speechSec}초)`
     : '학습한 자료가 아직 없어요.';
   $('voicePublish').disabled = !merged;
+  $('voiceCheck').disabled = !merged;
 }
 
 $('voiceRefresh').onclick = async () => {
@@ -248,6 +249,63 @@ $('voiceRun').onclick = async () => {
   } catch (e) { fail(e); } finally { $('voiceRun').disabled = false; }
 };
 
+// ── 보이스 확인: 쇼츠 대사에 맞춘 추천 예문 5개 ──
+const VOICE_SAMPLES = [
+  { tag: '도입', text: '네온 아래, 오늘 밤 이 도시의 주인이 바뀐다.', pitch: 1.0, rate: 1.0 },
+  { tag: '긴장', text: '숨 죽여. 저 모퉁이 너머에 셋이 기다리고 있어.', pitch: 0.95, rate: 0.9 },
+  { tag: '흥분', text: '지금이야! 한 번에 셋을 쓸어버렸어!', pitch: 1.12, rate: 1.18 },
+  { tag: '질문', text: '이게 정말 우연이라고 생각해?', pitch: 1.05, rate: 0.98 },
+  { tag: '마무리', text: '기억해. 마지막에 서 있는 건 언제나 나야.', pitch: 0.97, rate: 0.92 },
+];
+/** 학습 결과 → 브라우저 음성 높이·빠르기 (폰 엔진과 같은 범위로 자름) */
+function voiceParams(p) {
+  const base = p.medianF0 >= 165 ? 210 : 120;              // 브라우저 기본 음성의 대략적인 높이
+  const pitch = Math.min(1.4, Math.max(0.7, p.medianF0 / base));
+  const rate = Math.min(1.35, Math.max(0.75, p.syllablesPerSec / 4.5));
+  return { pitch, rate };
+}
+function koVoice() {
+  const vs = speechSynthesis.getVoices();
+  return vs.find((v) => /^ko/i.test(v.lang) && /google|neural|online/i.test(v.name)) || vs.find((v) => /^ko/i.test(v.lang)) || null;
+}
+function openVoiceCheck(profile) {
+  if (!('speechSynthesis' in window)) return toast('이 브라우저는 음성 재생을 지원하지 않아요');
+  const { pitch, rate } = voiceParams(profile);
+  const v = koVoice();
+  $('vcInfo').textContent = `${profile.name || '새 보이스'} · 음높이 ${profile.medianF0}Hz · 억양 폭 ${profile.f0Range}반음 · ${profile.syllablesPerSec}음절/초` +
+    (v ? ` · 기본 음성: ${v.name}` : ' · 한국어 음성을 못 찾아 기본 음성으로 읽어요');
+  const list = $('vcList'); list.innerHTML = '';
+  VOICE_SAMPLES.forEach((s) => {
+    const li = document.createElement('li');
+    const tag = document.createElement('b'); tag.className = 'tag'; tag.textContent = s.tag;
+    const txt = document.createElement('span'); txt.textContent = s.text;
+    const btn = document.createElement('button'); btn.textContent = '▶ 듣기';
+    btn.onclick = () => {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(s.text);
+      u.lang = 'ko-KR'; if (v) u.voice = v;
+      // 억양 폭이 넓을수록 감정 차이를 더 크게
+      const k = Math.min(1.6, Math.max(0.6, (profile.f0Range || 6) / 6));
+      u.pitch = Math.min(2, Math.max(0.1, pitch * (1 + (s.pitch - 1) * k)));
+      u.rate = Math.min(2, Math.max(0.5, rate * s.rate));
+      list.querySelectorAll('li').forEach((x) => x.classList.remove('on')); li.classList.add('on');
+      u.onend = () => li.classList.remove('on');
+      speechSynthesis.speak(u);
+    };
+    li.append(tag, txt, btn); list.appendChild(li);
+  });
+  $('vcDlg').showModal();
+}
+function currentProfile() {
+  const merged = mergeProfiles(voiceItems.map((i) => i.stats));
+  return merged && { name: $('voiceName').value.trim() || '새 보이스', ...merged };
+}
+if ('speechSynthesis' in window) speechSynthesis.getVoices();   // 크롬은 음성 목록을 늦게 채워요
+$('voiceCheck').onclick = () => { const p = currentProfile(); if (p) openVoiceCheck(p); };
+$('vcStop').onclick = () => speechSynthesis.cancel();
+$('vcClose').onclick = () => $('vcDlg').close();
+$('vcDlg').addEventListener('close', () => { if ('speechSynthesis' in window) speechSynthesis.cancel(); });
+
 $('voicePublish').onclick = async () => {
   try {
     await needDrive();
@@ -262,6 +320,7 @@ $('voicePublish').onclick = async () => {
       for (const it of voiceItems.filter((i) => i.source === 'drive' && i.stats)) { await drive.remove(it.driveId).catch(() => {}); it.source = 'deleted'; }
     }
     toast('폰으로 보냈어요. 폰이 다음 동기화 때 받아요 (수집 탭 → 지금 주고받기).');
+    openVoiceCheck(profile);
   } catch (e) { fail(e); }
 };
 

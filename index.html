@@ -138,7 +138,10 @@
         <label>보이스 이름 <input id="voiceName" value="웹 학습 보이스 1"></label>
         <label class="check"><input id="voiceDelete" type="checkbox" checked> 보낸 뒤 드라이브의 원본 녹음 삭제</label>
       </div>
-      <button id="voicePublish" class="primary" disabled>폰으로 보내기</button>
+      <div class="row">
+        <button id="voiceCheck" disabled>보이스 확인</button>
+        <button id="voicePublish" class="primary" disabled>폰으로 보내기</button>
+      </div>
       <p class="muted">폰에서는 ‘창작 설정 → 목소리’에서 ‘학습한 스타일’을 고르면 이 억양이 쓰여요.</p>
     </div>
   </section>
@@ -260,5 +263,12 @@
 <footer style="text-align:center;padding:16px;font-size:12px"><a href="privacy.html">개인정보처리방침 · Privacy Policy</a></footer>
 <div id="toast"></div>
 <script type="module" src="js/app.js"></script>
+<dialog id="vcDlg" class="vc">
+    <h2>보이스 확인</h2>
+    <p id="vcInfo" class="muted"></p>
+    <ol id="vcList" class="vcList"></ol>
+    <p class="muted">이 PC 브라우저의 한국어 음성에 학습한 음높이·말 빠르기를 입혀서 들려줘요. 폰은 폰의 음성 엔진을 써서 소리 결이 조금 달라요.</p>
+    <div class="row"><button id="vcStop">멈추기</button><button id="vcClose" class="primary">닫기</button></div>
+  </dialog>
 </body>
 </html>
